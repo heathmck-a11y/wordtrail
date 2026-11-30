@@ -1719,8 +1719,9 @@ async function openWeekPdf() {
 $("insBtn").onclick = () => { renderInsights(); show("insights"); };
 $("insBack").onclick = () => { renderHome(); show("home"); };
 // ---- Game cards for home practice: LOST! ----
-const GC_COUNTS = { pending: 2, learning: 4, known: 8 };   // 2 red, 4 yellow, 8 green word cards = 14 word cards
-const GC_TOTAL = 14;   // word cards per set; a student with fewer words gets words repeated to reach this
+const GC_WORDS = 10;   // student set: every yellow word, then green words to reach this many cards
+const GC_LOST = 3;     // lost! cards in a student set
+const GC_GROUP_TOTAL = 14, GC_GROUP_LOST = 4;   // group sets from Teacher insights
 const GC_COLORS = [["blue", "#2b7bd6"], ["purple", "#7b4bc0"], ["orange", "#e8832a"], ["teal", "#1f9d9d"], ["pink", "#d9569a"], ["green", "#3fa34d"], ["coral", "#f0605d"], ["sky blue", "#3ab0e8"]];
 // Each student gets one stripe color and keeps it. The first color no other student is using.
 function studentColor(st) {
@@ -1733,20 +1734,16 @@ function studentColor(st) {
 }
 let gcCurrent = null;
 function gcPick(st) {
-  const by = { pending: [], learning: [], known: [] };
+  const by = { learning: [], known: [] };
   WORDS.slice(0, goalOf(st)).forEach(w => { const e = st.words[w]; if (e && by[e.s]) by[e.s].push(w); });
-  const out = [];
-  Object.keys(GC_COUNTS).forEach(k => shuffle(by[k]).slice(0, GC_COUNTS[k]).forEach(w => out.push({ w, k })));
-  // Fill any shortage with extra known, then practicing, words so the set reaches 10 when the student has enough.
-  const total = GC_COUNTS.pending + GC_COUNTS.learning + GC_COUNTS.known;
-  const used = new Set(out.map(o => o.w));
-  for (const k of ["known", "learning", "pending"]) shuffle(by[k]).forEach(w => { if (out.length < total && !used.has(w)) { used.add(w); out.push({ w, k }); } });
-  return gcFill(shuffle(out));
+  const out = by.learning.map(w => ({ w, k: "learning" }));
+  shuffle(by.known).slice(0, Math.max(0, GC_WORDS - out.length)).forEach(w => out.push({ w, k: "known" }));
+  return gcFill(out, GC_WORDS);
 }
-// Repeats words in turn (a student with 7 words gets each one twice) until the set has GC_TOTAL word cards.
-function gcFill(list) {
+// Repeats words in turn until the set has at least `total` word cards.
+function gcFill(list, total) {
   const out = list.slice();
-  for (let i = 0; list.length && out.length < GC_TOTAL; i++) out.push(list[i % list.length]);
+  for (let i = 0; list.length && out.length < total; i++) out.push(list[i % list.length]);
   return shuffle(out);
 }
 const GC_STEPS = ["Shuffle the cards and put them face down in a pile.", "Take turns. Draw a card and read the word.", "Read it right? Put the card in your backpack (keep it).", "Not yet? Say the word together and put the card at the bottom of the pile.", "Draw a lost! card? You took a wrong turn. Put all your cards back in the pile and shuffle.|Place the lost! card off to the side, not back in the center pile.", "Play until the cards run out or for 10 minutes. Count your backpack cards."];
@@ -1755,17 +1752,17 @@ let gcFromIns = false;
 function renderGameCards(group, words, kind) {
   const st = group ? { name: "Group set" } : cur(); if (!st) return;
   gcFromIns = !!group; $("gcAgain").hidden = !!group;
-  const col = group ? ["gold", "#e6a817"] : studentColor(st), picks = group ? gcFill((words || insGroupWords).map(w => ({ w, k: "group" }))) : gcPick(st);
+  const col = group ? ["gold", "#e6a817"] : studentColor(st), picks = group ? gcFill((words || insGroupWords).map(w => ({ w, k: "group" })), GC_GROUP_TOTAL) : gcPick(st);
   const pi = ((group ? state.groupSet : st.gcSet) || 0) % GC_PICS.length, pic = GC_PICS[pi];
-  gcCurrent = { st, picks, color: col[1], pic: pic[0], pi, group: !!group };
+  gcCurrent = { st, picks, color: col[1], pic: pic[0], pi, group: !!group, lost: group ? GC_GROUP_LOST : GC_LOST };
   const fs = w => w.length <= 4 ? 27 : w.length <= 6 ? 23 : w.length <= 8 ? 19 : 15;
   const word = o => `<div class="gcard" style="border-left-color:${col[1]}"><div class="gw" style="font-size:${fs(o.w)}pt">${esc(o.w)}</div><div class="gp">${pic[0]}</div><div class="gn">${esc(st.name)}</div></div>`;
-  const lost = [0, 1, 2, 3].map(() => `<div class="gcard" style="border-left-color:${col[1]}"><div class="gw" style="font-size:27pt">lost!</div><div class="gp">${pic[0]}</div><div class="gn">${esc(st.name)}</div></div>`);
+  const lost = Array.from({ length: gcCurrent.lost }, () => `<div class="gcard" style="border-left-color:${col[1]}"><div class="gw" style="font-size:27pt">lost!</div><div class="gp">${pic[0]}</div><div class="gn">${esc(st.name)}</div></div>`);
   $("gcSheet").innerHTML = `<div class="gcdir"><h2>LOST!: a card game for home</h2><div>Play with 2 or more people. Cut the cards apart. Cards are either practice words or lost! cards.</div><ol>${GC_STEPS.map(t => { const [a, b] = t.split("|"); return `<li>${esc(a)}${b ? ` <b>${esc(b)}</b>` : ""}</li>`; }).join("")}</ol></div>
     <div class="gcgrid">${picks.map(word).join("")}${lost.join("")}</div>`;
   const n = picks.length;
-  if (group) { $("gcNote").textContent = `Group set: ${n} word cards for the ${kind === "hard" ? "all-time hard words that most students have missed" : "words that several students are still working on"}, plus 4 cards that say lost!. The stripe color is gold. The picture on this set is a ${pic[1]}.`; $("gcLinkRow").hidden = true; return; }
-  $("gcNote").textContent = n ? `${st.name}'s stripe color is ${col[0]}. ${picks.filter(o => o.k === "pending").length} red, ${picks.filter(o => o.k === "learning").length} yellow and ${picks.filter(o => o.k === "known").length} green words, plus 4 cards that say lost!. The picture on this set is a ${pic[1]}.` + (new Set(picks.map(o => o.w)).size < n ? ` ${st.name} has ${new Set(picks.map(o => o.w)).size} checked words so far, so some words are on more than one card to make ${n} word cards.` : "") : `${st.name} has no checked words yet. Check some words first.`;
+  if (group) { $("gcNote").textContent = `Group set: ${n} word cards for the ${kind === "hard" ? "all-time hard words that most students have missed" : "words that several students are still working on"}, plus ${GC_GROUP_LOST} cards that say lost!. The stripe color is gold. The picture on this set is a ${pic[1]}.`; $("gcLinkRow").hidden = true; return; }
+  $("gcNote").textContent = n ? `${st.name}'s stripe color is ${col[0]}. ${picks.filter(o => o.k === "learning").length} yellow and ${picks.filter(o => o.k === "known").length} green word cards, plus ${GC_LOST} cards that say lost!. The picture on this set is a ${pic[1]}.` + (new Set(picks.map(o => o.w)).size < n ? ` ${st.name} has ${new Set(picks.map(o => o.w)).size} yellow and green words so far, so some words are on more than one card to make ${n} word cards.` : "") : `${st.name} has no yellow or green words yet. Check or practice some words first.`;
   $("gcLinkRow").hidden = true;
 }
 // Loads jsPDF only when a PDF is asked for, so the rest of the app never depends on the network.
@@ -1817,8 +1814,8 @@ async function makeGamePdf() {
     if (o.b.length) { doc.setFont("helvetica", "bold"); doc.text(o.b, M + 0.2, y); y += o.b.length * 0.2; doc.setFont("helvetica", "normal"); }
     y += 0.04;
   });
-  // Cards: word cards, then 4 LOST! cards
-  const cards = picks.map(o => gcCanvas("word", o.w, st.name, color, gcCurrent.pic)).concat([0, 1, 2, 3].map(() => gcCanvas("word", "lost!", st.name, color, gcCurrent.pic)));
+  // Cards: word cards, then the lost! cards
+  const cards = picks.map(o => gcCanvas("word", o.w, st.name, color, gcCurrent.pic)).concat(Array.from({ length: gcCurrent.lost }, () => gcCanvas("word", "lost!", st.name, color, gcCurrent.pic)));
   if (gcCurrent.group) state.groupSet = gcCurrent.pi + 1; else st.gcSet = gcCurrent.pi + 1; save();
   const top = 0.6 + boxH + 0.3;
   let y0 = top, colN = 0;

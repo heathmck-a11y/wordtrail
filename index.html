@@ -70,6 +70,7 @@ textarea{width:100%;min-height:110px}
 .stu .name{font-weight:700;font-size:1.05rem;line-height:1.2;display:flex;align-items:center;gap:10px}
 .stu .mini{flex:0 0 auto;width:72px;height:10px;background:#d4e4dc;border-radius:99px;overflow:hidden}
 .stu .mini i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.due{color:#7a5200;background:#fdeabd;border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem;display:inline-block;margin-top:4px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
 .stu .grow{flex:1}
@@ -242,6 +243,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn quiet" id="ctxBtn" hidden>Practice learned words in context</button>
       <button class="btn quiet" id="lmBtn" hidden>Landmark stories</button>
     </div>
+    <div class="due" id="stuDue" hidden>📄 Send progress report</div>
     <p class="status" id="stuWeekNote"></p>
     <p class="status" id="stuMsg"></p>
   </div>
@@ -523,7 +525,7 @@ function renderHome() {
     const c = counts(st);
     const row = document.createElement("div"); row.className = "stu";
     row.innerHTML = `<div class="grow"><div class="name">${esc(st.name)}<span class="mini" role="img" aria-label="Trail progress"><i style="width:${Math.min(100, Math.round(pointsOf(st) / totalPts(st) * 100))}%"></i></span></div>
-      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div></div>`;
+      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div>${reportDue(st) ? `<div class="due">📄 Send progress report</div>` : ""}</div>`;
     const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Delete";
     del.onclick = e => {
       e.stopPropagation();
@@ -642,6 +644,7 @@ function renderStudent() {
   $("startBtn").textContent = Object.keys(st.words).length ? "Back on the trail" : "Hit the trail";
   renderTrail(st);
   $("stuWeekNote").textContent = "";
+  $("stuDue").hidden = !reportDue(st);
   $("certBtn").hidden = pointsOf(st) < totalPts(st);
   $("wordsHead").textContent = `All ${goalOf(st)} words`;
   $("stuMsg").textContent = "";
@@ -952,7 +955,7 @@ $("endBtn").onclick = endSession;
 function endSession() {
   stopTimer(); $("pauseOv").hidden = true;
   const S = session, st = cur(); S.modal = null; $("modal").hidden = true;
-  // One log entry per day, used by the weekly progress cards.
+  // One log entry per day, used by the progress reports.
   { const add = pointsOf(st) - (S.startPts || 0); st.log = st.log || []; let e = st.log.find(x => x.d === today());
     if (!e) { e = { d: today(), pts: 0, mastered: [], learned: [] }; st.log.push(e); }
     e.pts += add; (S.mastered || []).forEach(w => { if (!e.mastered.includes(w)) e.mastered.push(w); }); (S.learned || []).forEach(w => { if (!e.learned.includes(w)) e.learned.push(w); });
@@ -1628,12 +1631,14 @@ function renderInsights() {
 }
 
 // ---- Weekly progress cards for parents ----
-const WEEK_DAYS = 7, MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const REPORT_DAYS = 6, MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isoDaysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const fmtDay = iso => { const d = new Date(iso + "T00:00:00"); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+// A progress report is due after REPORT_DAYS practice days (dates with a session) since the last report was made.
+const reportDue = st => (st.pdates || []).filter(d => d > (st.reportSeen || "")).length >= REPORT_DAYS;
 function weekInfo(st) {
-  const from = isoDaysAgo(WEEK_DAYS - 1), to = today();
-  const days = (st.pdates || []).filter(d => d >= from && d <= to).length;
+  const dates = (st.pdates || []).slice(-REPORT_DAYS), days = dates.length;   // the last practice days, not calendar days
+  const from = dates[0] || today(), to = dates[days - 1] || today();
   const log = (st.log || []).filter(e => e.d >= from && e.d <= to);
   const learned = []; log.forEach(e => (e.mastered || []).forEach(w => { if (!learned.includes(w)) learned.push(w); }));
   const c = counts(st);
@@ -1643,11 +1648,10 @@ function weekInfo(st) {
 function renderWeekPanel() {
   const ss = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)), box = $("insWeek");
   if (!ss.length) { box.innerHTML = ""; return; }
-  const from = isoDaysAgo(WEEK_DAYS - 1);
-  box.innerHTML = `<h2>Weekly progress cards for parents</h2><p style="margin:0 0 8px">Covers the last ${WEEK_DAYS} days (${fmtDay(from)} to ${fmtDay(today())}). One page per student. Each page shows only that student's name.</p>`
-    + `<div id="weekList">${ss.map(st => { const w = weekInfo(st); return `<label style="display:block;margin:4px 0"><input type="checkbox" data-wk="${st.id}" ${w.days ? "checked" : ""}> <b>${esc(st.name)}</b> <span class="status" style="display:inline">${w.days} day${w.days === 1 ? "" : "s"} on the trail this week</span></label>`; }).join("")}</div>`
-    + `<div style="margin-top:12px"><button class="btn yellow" id="weekBtn">Make weekly cards PDF</button></div><p class="status" id="weekNote"></p>`;
-  $("weekBtn").onclick = () => openWeekPdf([...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk), $("weekBtn"), $("weekNote"), `Weekly progress cards ${today()}.pdf`);
+  box.innerHTML = `<h2>Progress cards for parents</h2><p style="margin:0 0 8px">Covers each student's last ${REPORT_DAYS} practice days. Students who are due for a report are checked. One page per student. Each page shows only that student's name.</p>`
+    + `<div id="weekList">${ss.map(st => { const w = weekInfo(st); return `<label style="display:block;margin:4px 0"><input type="checkbox" data-wk="${st.id}" ${reportDue(st) ? "checked" : ""}> <b>${esc(st.name)}</b> <span class="status" style="display:inline">${w.days} practice day${w.days === 1 ? "" : "s"} on this report${reportDue(st) ? " · <b>report due</b>" : ""}</span></label>`; }).join("")}</div>`
+    + `<div style="margin-top:12px"><button class="btn yellow" id="weekBtn">Make progress cards PDF</button></div><p class="status" id="weekNote"></p>`;
+  $("weekBtn").onclick = () => openWeekPdf([...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk), $("weekBtn"), $("weekNote"), `Progress cards ${today()}.pdf`);
 }
 function weekCanvas(st) {
   const W = 1275, H = 1650, c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -1682,9 +1686,9 @@ function weekCanvas(st) {
     shown.forEach(t => { const cw = g.measureText(t).width + 40; if (x + cw > W - M) { x = M; y += 68; rows++; } g.fillStyle = fill; g.beginPath(); g.roundRect(x, y - 40, cw, 58, 29); g.fill(); g.fillStyle = ink; g.fillText(t, x + 20, y); x += cw + 14; });
     y += 70;
   };
-  g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words learned this week", M, y); y += 62;
+  g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText(`Words learned in the last ${REPORT_DAYS} practice days`, M, y); y += 62;
   if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", 18);
-  else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? "No new words finished this week." : "New words are listed from this week on.", M, y); y += 70; }
+  else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? `No new words finished in the last ${REPORT_DAYS} practice days.` : "New words will be listed from now on.", M, y); y += 70; }
   y += 30; g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words we are still practicing", M, y); y += 62;
   if (w.practicing.length) chips(w.practicing, "#fdeabd", "#7a5200", 12);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText("None right now.", M, y); y += 70; }
@@ -1703,6 +1707,12 @@ async function makeWeekPdf(ids) {
   ids.forEach((id, i) => { const st = state.students.find(s => s.id === id); if (!st) return; if (i) doc.addPage(); doc.addImage(weekCanvas(st), "JPEG", 0, 0, 8.5, 11); });
   weekBlob = doc.output("blob"); return URL.createObjectURL(weekBlob);
 }
+function markReported(ids) {
+  ids.forEach(id => { const st = state.students.find(s => s.id === id); if (st) st.reportSeen = (st.pdates || [])[(st.pdates || []).length - 1] || ""; });
+  save();
+  const st = cur(); if (st) $("stuDue").hidden = !reportDue(st);
+  document.querySelectorAll("#weekList input").forEach(i => { if (ids.includes(i.dataset.wk)) { i.checked = false; const b = i.parentNode.querySelector(".status b"); if (b) b.textContent = "report made"; } });
+}
 // Used by Teacher insights (checked students) and by the student page (that student only).
 async function openWeekPdf(ids, btn, note, filename) {
   if (!ids.length) { note.textContent = "Check at least one student."; return; }
@@ -1712,11 +1722,13 @@ async function openWeekPdf(ids, btn, note, filename) {
   btn.disabled = true; btn.textContent = "Making PDF..."; note.textContent = "";
   try {
     const url = await makeWeekPdf(ids);
+    let made = !inClaude;
     if (inClaude) {
       let saved = false;
-      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: weekBlob }); saved = true; note.textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
+      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: weekBlob }); saved = true; made = true; note.textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
       if (!saved) note.textContent = "The PDF could not be saved here.";
     } else if (win) { win.location.href = url; note.innerHTML = `If the PDF did not open, <a href="${url}" target="_blank">open it here</a>.`; }
+    if (made) markReported(ids);
   } catch (e) { if (win) win.close(); note.textContent = "The PDF could not be made here."; }
   btn.disabled = false; btn.textContent = label;
 }

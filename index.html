@@ -315,6 +315,7 @@ body.printing-cert #cert{display:flex!important}
   <div class="panel" id="insWeek"></div>
   <div class="panel" id="insWords"></div>
   <div class="panel" id="insHard"></div>
+  <div class="panel" id="insAcq"></div>
   <div class="panel" id="insStu"></div>
 </div>
 </section>
@@ -662,7 +663,7 @@ function renderStudent() {
 $("stuBack").onclick = () => { renderHome(); show("home"); };
 $("stuReset").onclick = () => {
   const b = $("stuReset");
-  if (b.dataset.armed) { const st = cur(); st.words = {}; st.nextIdx = 0; save(); b.dataset.armed = ""; b.textContent = "Reset this student"; renderStudent(); }
+  if (b.dataset.armed) { const st = cur(); st.words = {}; st.nextIdx = 0; st.acq = {}; save(); b.dataset.armed = ""; b.textContent = "Reset this student"; renderStudent(); }
   else { b.dataset.armed = 1; b.textContent = "Tap again to erase progress"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset this student"; }, 3000); }
 };
 // ====================================================================
@@ -738,6 +739,7 @@ function startRun(words) {
   words.forEach(w => { S.run.words[w] = { ok: 0, misses: 0, done: false }; });
   S.queue = [];
   S.queue = buildRound();
+  { const a = cur().acq = cur().acq || {}; a[today()] = a[today()] || {}; }   // a teaching day, even if no word gets finished
   return true;
 }
 // Puts a card back after `gap` cards, adding known-word cards if the queue is too short.
@@ -754,6 +756,7 @@ function insertCard(card, gap) {
 function finishWord(w) {
   const S = session, e = cur().words[w];
   e.s = "learning"; e.days = 0; e.last = today(); S.learned.push(w); S.run.words[w].done = true;
+  { const a = cur().acq = cur().acq || {}; (a[today()] = a[today()] || {})[w] = null; }   // for the acquisition rate
   S.queue = S.queue.filter(c => !(c.role === "target" && c.word === w)); giveWordPts(e, 1); save();
 }
 function dropWord(w) {
@@ -796,7 +799,9 @@ function nextCard() {
   }
   if (!S.warmDone) {
     S.warmDone = true;
-    const w = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "learning" && st.words[k].last !== today())).slice(0, isCapped(st) || !WARMUP_MAX ? 999 : WARMUP_MAX);   // over the cap, every practicing word gets a cold read
+    const yel = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "learning" && st.words[k].last !== today()));
+    const fresh = yel.filter(k => untested(st, k));   // learned words not read on a later day yet always get read
+    const w = shuffle([...fresh, ...yel.filter(k => !fresh.includes(k))].slice(0, isCapped(st) || !WARMUP_MAX ? 999 : Math.max(WARMUP_MAX, fresh.length)));   // over the cap, every practicing word gets a cold read
     const re = shuffle(Object.keys(st.words).filter(k => recheckDue(st, k))).slice(0, RECHECK_MAX);
     if (w.length || re.length) { S.queue = shuffle([...re.map(word => ({ word, role: "recheck" })), ...w.map(word => ({ word, role: "review" }))]); return nextCard(); }
   }
@@ -824,6 +829,18 @@ function recheckDue(st, k) {
   const e = st.words[k], n = (st.pdates || []).length;
   return e.s === "known" && e.knownAt != null && !e.rechecked && n - e.knownAt >= RECHECK_DAYS;
 }
+// Acquisition rate: new words learned on a day that are still read right at the first cold read on a later day.
+// st.acq[date learned][word] = null (not read again yet), true (read) or false (missed).
+const ACQ_MIN_DAYS = 3, ACQ_MAX_DAYS = 10;   // days needed before a rate is shown; newest days used
+function noteNextDay(st, w, yes) {
+  for (const d in st.acq || {}) if (d < today() && st.acq[d][w] === null) st.acq[d][w] = !!yes;
+}
+const untested = (st, w) => Object.keys(st.acq || {}).some(d => d < today() && st.acq[d][w] === null);
+function acqInfo(st) {
+  const done = Object.keys(st.acq || {}).sort().map(d => ({ d, v: Object.values(st.acq[d]) })).filter(o => o.v.length || o.d < today()).map(o => o.v).filter(v => v.every(x => x !== null)).slice(-ACQ_MAX_DAYS);
+  const taught = done.reduce((n, v) => n + v.length, 0), kept = done.reduce((n, v) => n + v.filter(Boolean).length, 0);
+  return { days: done.length, taught, kept, rate: done.length >= ACQ_MIN_DAYS ? kept / done.length : null };
+}
 function creditDay(w) {
   const e = cur().words[w];
   if (e && e.s === "learning" && e.last !== today()) {
@@ -838,6 +855,7 @@ function answer(yes) {
   const nowMs = Date.now(); if (nowMs - (S.lastAns || 0) < 350) return; S.lastAns = nowMs;   // ignore accidental double taps
   S.undo.push(JSON.stringify({ st, S: Object.assign({}, S, { undo: [] }) })); if (S.undo.length > 40) S.undo.shift();
   const teach = (extra) => { S.modal = Object.assign({ type: "teach", word: c.word, run: false }, extra); save(); renderSession(); };
+  if (c.role === "review" || c.role === "anchor") noteNextDay(st, c.word, yes);
   if (!yes && c.role !== "check" && st.words[c.word]) st.words[c.word].miss = (st.words[c.word].miss || 0) + 1;   // all-time miss count for the Hard words report
   if (c.role === "check") {
     S.checked++; st.nextIdx++;
@@ -1571,6 +1589,16 @@ function updateGroupBtn() {
   b.disabled = !insGroupWords.length;
   b.textContent = insGroupWords.length ? `Print Game Cards for these ${insGroupWords.length} words` : "Choose a list to print";
 }
+function renderAcqPanel() {
+  const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(st => ({ st, a: acqInfo(st) }));
+  const have = rows.filter(r => r.a.rate !== null), avg = have.length ? have.reduce((n, r) => n + r.a.rate, 0) / have.length : null;
+  const f = x => String(Math.round(x * 10) / 10);
+  $("insAcq").innerHTML = rows.length ? `<h2>Acquisition rate (estimate)</h2>
+    <p style="margin:0 0 8px">The average number of new words per teaching day that the student still reads right the next time they are tested, on a later day. It uses up to the last ${ACQ_MAX_DAYS} teaching days and needs at least ${ACQ_MIN_DAYS}.</p>
+    <p style="margin:0 0 8px"><b>Group average:</b> ${avg === null ? "not enough data yet." : `${f(avg)} words (${have.length} student${have.length === 1 ? "" : "s"})`}</p>
+    <ul class="sumlist">${rows.map(({ st, a }) => `<li><b>${esc(st.name)}</b>: ${a.rate === null ? `not enough data yet (${a.days} of ${ACQ_MIN_DAYS} days)` : `${f(a.rate)} words. Kept ${a.kept} of ${a.taught} over ${a.days} days.`}</li>`).join("")}</ul>
+    <p class="status">Counting starts with this update. This is not a formal acquisition rate assessment, and session length affects it.</p>` : "";
+}
 function renderInsights() {
   const ss = state.students, goal = goalOf(null), list = WORDS.slice(0, goal);
   $("insNote").textContent = ss.length ? `Based on the ${ss.length} student${ss.length === 1 ? "" : "s"} saved in this browser on this device.` : "No students yet.";
@@ -1627,6 +1655,7 @@ function renderInsights() {
   }).sort((a, b) => a.st.name.localeCompare(b.st.name));
   const attn = info.filter(i => i.flags.length);
   $("insAttn").innerHTML = `<h2>Needs attention</h2>` + (attn.length ? `<ul class="sumlist">${attn.map(i => `<li><b>${esc(i.st.name)}:</b> ${i.flags.map(esc).join(", ")}</li>`).join("")}</ul>` : `<p class="status">Nothing to flag.</p>`);
+  renderAcqPanel();
   $("insStu").innerHTML = `<h2>Each student</h2>` + (info.length ? `<ul class="sumlist">${info.map(i => `<li><b>${esc(i.st.name)}</b>: ${i.pct}% of the trail. ${i.c.known} known, ${i.c.learning} practicing, ${i.c.pending} missed.${i.last ? ` Last session ${i.ago === 0 ? "today" : i.ago === 1 ? "yesterday" : i.ago + " days ago"}.` : " No session date recorded."}</li>`).join("")}</ul>` : `<p class="status">No students yet.</p>`);
 }
 

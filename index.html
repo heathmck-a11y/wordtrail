@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 .btn.small{padding:6px 12px;font-size:.9rem;box-shadow:0 3px 0 var(--ink)}
 .btn.warn{background:#fde8e8}
 .btn.yellow{background:#f6c445;color:var(--ink);border-color:var(--ink)}
-#startBtn,#gcBtn{width:17rem;max-width:100%;padding-left:12px;padding-right:12px}
+#startBtn,#gcBtn,#stuWeekBtn{width:17rem;max-width:100%;padding-left:12px;padding-right:12px}
 .btn.big{font-size:1.5rem;padding:16px 40px;border-radius:18px;box-shadow:0 6px 0 var(--ink)}
 .btn.big:active{box-shadow:0 2px 0 var(--ink)}
 .btn.quiet{background:none;border:0;box-shadow:none;padding:4px 8px;font-weight:600;font-size:.88rem;color:var(--soft);text-decoration:underline}
@@ -235,12 +235,14 @@ body.printing-cert #cert{display:flex!important}
     <div class="row">
       <button class="btn go big" id="startBtn">Start</button>
       <button class="btn big yellow" id="gcBtn">Print Game Cards</button>
+      <button class="btn big yellow" id="stuWeekBtn">Progress Report</button>
       <button class="btn" id="certBtn" hidden>Print certificate</button>
     </div>
     <div class="row" style="margin-top:14px;gap:6px">
       <button class="btn quiet" id="ctxBtn" hidden>Practice learned words in context</button>
       <button class="btn quiet" id="lmBtn" hidden>Landmark stories</button>
     </div>
+    <p class="status" id="stuWeekNote"></p>
     <p class="status" id="stuMsg"></p>
   </div>
   <div class="panel">
@@ -639,6 +641,7 @@ function renderStudent() {
   $("nextInfo").innerHTML = next + (due ? ` · ${due} practicing word${due === 1 ? "" : "s"} to review today` : "") + (c.pending ? ` · ${c.pending} missed word${c.pending === 1 ? "" : "s"} to learn` : "");
   $("startBtn").textContent = Object.keys(st.words).length ? "Back on the trail" : "Hit the trail";
   renderTrail(st);
+  $("stuWeekNote").textContent = "";
   $("certBtn").hidden = pointsOf(st) < totalPts(st);
   $("wordsHead").textContent = `All ${goalOf(st)} words`;
   $("stuMsg").textContent = "";
@@ -1644,7 +1647,7 @@ function renderWeekPanel() {
   box.innerHTML = `<h2>Weekly progress cards for parents</h2><p style="margin:0 0 8px">Covers the last ${WEEK_DAYS} days (${fmtDay(from)} to ${fmtDay(today())}). One page per student. Each page shows only that student's name.</p>`
     + `<div id="weekList">${ss.map(st => { const w = weekInfo(st); return `<label style="display:block;margin:4px 0"><input type="checkbox" data-wk="${st.id}" ${w.days ? "checked" : ""}> <b>${esc(st.name)}</b> <span class="status" style="display:inline">${w.days} day${w.days === 1 ? "" : "s"} on the trail this week</span></label>`; }).join("")}</div>`
     + `<div style="margin-top:12px"><button class="btn yellow" id="weekBtn">Make weekly cards PDF</button></div><p class="status" id="weekNote"></p>`;
-  $("weekBtn").onclick = openWeekPdf;
+  $("weekBtn").onclick = () => openWeekPdf([...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk), $("weekBtn"), $("weekNote"), `Weekly progress cards ${today()}.pdf`);
 }
 function weekCanvas(st) {
   const W = 1275, H = 1650, c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -1700,22 +1703,24 @@ async function makeWeekPdf(ids) {
   ids.forEach((id, i) => { const st = state.students.find(s => s.id === id); if (!st) return; if (i) doc.addPage(); doc.addImage(weekCanvas(st), "JPEG", 0, 0, 8.5, 11); });
   weekBlob = doc.output("blob"); return URL.createObjectURL(weekBlob);
 }
-async function openWeekPdf() {
-  const ids = [...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk);
-  if (!ids.length) { $("weekNote").textContent = "Check at least one student."; return; }
+// Used by Teacher insights (checked students) and by the student page (that student only).
+async function openWeekPdf(ids, btn, note, filename) {
+  if (!ids.length) { note.textContent = "Check at least one student."; return; }
+  const label = btn.textContent;
   const inClaude = !!(window.claude && window.claude.use);
   const win = inClaude ? null : window.open("", "_blank");
-  $("weekBtn").disabled = true; $("weekBtn").textContent = "Making PDF..."; $("weekNote").textContent = "";
+  btn.disabled = true; btn.textContent = "Making PDF..."; note.textContent = "";
   try {
     const url = await makeWeekPdf(ids);
     if (inClaude) {
       let saved = false;
-      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename: `Weekly progress cards ${today()}.pdf`, data: weekBlob }); saved = true; $("weekNote").textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
-      if (!saved) $("weekNote").textContent = "The PDF could not be saved here.";
-    } else if (win) { win.location.href = url; $("weekNote").innerHTML = `If the PDF did not open, <a href="${url}" target="_blank">open it here</a>.`; }
-  } catch (e) { if (win) win.close(); $("weekNote").textContent = "The PDF could not be made here."; }
-  $("weekBtn").disabled = false; $("weekBtn").textContent = "Make weekly cards PDF";
+      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: weekBlob }); saved = true; note.textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
+      if (!saved) note.textContent = "The PDF could not be saved here.";
+    } else if (win) { win.location.href = url; note.innerHTML = `If the PDF did not open, <a href="${url}" target="_blank">open it here</a>.`; }
+  } catch (e) { if (win) win.close(); note.textContent = "The PDF could not be made here."; }
+  btn.disabled = false; btn.textContent = label;
 }
+$("stuWeekBtn").onclick = () => { const st = cur(); if (st) openWeekPdf([st.id], $("stuWeekBtn"), $("stuWeekNote"), `${st.name.replace(/[^\w -]+/g, "").trim() || "student"} progress report ${today()}.pdf`); };
 $("insBtn").onclick = () => { renderInsights(); show("insights"); };
 $("insBack").onclick = () => { renderHome(); show("home"); };
 // ---- Game cards for home practice: LOST! ----

@@ -73,7 +73,13 @@ textarea{width:100%;min-height:110px}
 .walk{display:block;margin:4px auto 16px;background:#ffd23f;color:#2b2118;animation:glow 1.3s ease-in-out infinite alternate}.walk[hidden]{display:none}
 @keyframes glow{from{box-shadow:0 0 4px 1px #ffd23f}to{box-shadow:0 0 22px 10px #ffb300}}
 @media (prefers-reduced-motion:reduce){.walk{animation:none;box-shadow:0 0 18px 8px #ffb300}}
-.sent{vertical-align:middle}.stu{flex-wrap:wrap}.stu .due{margin-top:0}button.due{font-family:inherit;border:2px solid #e0a800;cursor:pointer;box-shadow:0 2px 0 #e0a800}#homeNote:empty{display:none}button.due[hidden]{display:none}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.badges span{cursor:pointer;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;line-height:1;background:#d9b98a;border:3px solid #d49a12;box-shadow:0 0 0 2px #fffaf0,0 0 0 4px #d49a12,0 3px 0 4px #9a6f0a;margin:0 4px 5px 2px;position:relative;animation:badgeGlow 2.6s ease-in-out infinite}
+.badges span::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:badgeShine 3.4s ease-in-out infinite}
+.badges span:nth-child(2n)::after{animation-delay:.8s}.badges span:nth-child(3n)::after{animation-delay:1.6s}
+@keyframes badgeShine{0%,55%{background-position:150% 0}100%{background-position:-50% 0}}
+@keyframes badgeGlow{0%,100%{filter:drop-shadow(0 0 1px rgba(255,200,40,.5))}50%{filter:drop-shadow(0 0 7px rgba(255,200,40,.95))}}
+@media (prefers-reduced-motion:reduce){.badges span,.badges span::after{animation:none}}.sent{vertical-align:middle}.stu{flex-wrap:wrap}.stu .due{margin-top:0}button.due{font-family:inherit;border:2px solid #e0a800;cursor:pointer;box-shadow:0 2px 0 #e0a800}#homeNote:empty{display:none}button.due[hidden]{display:none}
 .due{color:#7a5200;background:#fdeabd;border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem;display:inline-block;margin-top:4px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
@@ -152,8 +158,8 @@ body.printing-cert #cert{display:flex!important}
 .ctxmode[aria-pressed="true"]{background:var(--accent);color:#fff}
 .lmstory{background:#fff;border:3px solid var(--line);border-radius:18px;padding:14px 22px;margin:12px 0;font-size:clamp(1.4rem,4.5vw,2rem);line-height:1.5}
 .lmstory h2{font-size:.95rem;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
-.lmstory p{margin:0 0 .3em}
-@media print{@page{margin:.5in}.gcard,.gcdir{-webkit-print-color-adjust:exact;print-color-adjust:exact}.lmstory{border:0;border-bottom:1px dashed #999;border-radius:0;font-size:17pt;line-height:1.35;padding:8pt 0;margin:0;break-inside:avoid}.lmstory p{margin:0 0 .12em}#lmstories h1{font-size:22pt;margin:0}#lmstories .sub{margin:0 0 6pt;font-size:12pt}.lmstory h2{font-size:11pt;color:#555}.noprint{display:none!important}body{background:#fff!important}.wrap{padding:0}.ctxout{border:0;font-size:22pt;padding:0}.ctxout .lw{color:inherit!important;font-weight:inherit!important}}
+.pickrow{display:flex;flex-wrap:wrap;gap:8px}.pk{font:inherit;font-weight:800;font-size:1.2rem;padding:8px 16px;border:3px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}.pk.b{background:#e4f0ff}.pk.g{background:#ffe8f1}.pk.d{background:#fff4d6}.pk.on{border-color:#2b7bd6;box-shadow:0 0 0 3px #2b7bd6}.lmrecap{font-size:1.05rem;font-style:italic;margin:6px 0;color:var(--soft)}.lmend{text-align:right;font-weight:800;font-size:1.2rem;margin:8px 4px}.lmstory p{margin:0 0 .3em}.lmstory .role{color:#2b7bd6}
+@media print{@page{margin:.5in}.gcard,.gcdir{-webkit-print-color-adjust:exact;print-color-adjust:exact}.lmstory{border:0;border-bottom:1px dashed #999;border-radius:0;font-size:13.5pt;line-height:1.3;padding:5pt 0;margin:0;break-inside:avoid}.lmstory p{margin:0 0 .12em}#lmstories h1{font-size:22pt;margin:0}#lmstories .sub{margin:0 0 6pt;font-size:12pt}.lmstory h2{font-size:11pt;color:#555}.lmrecap{font-size:12pt;margin:2pt 0}.lmend{font-size:13pt;margin:2pt 0}.noprint{display:none!important}body{background:#fff!important}.wrap{padding:0}.ctxout{border:0;font-size:22pt;padding:0}.ctxout .lw{color:inherit!important;font-weight:inherit!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -195,7 +201,7 @@ body.printing-cert #cert{display:flex!important}
       <summary>How Word Trail works</summary>
       <p><b>Check.</b> The app shows the high-frequency words in order. Tap <b>Yes</b> if the student reads the word, <b>No</b> if not.</p>
       <p><b>Learn.</b> When a word is missed, the app prompts you to say: "This is [word]. What word? [pause] Spell [word]. Read. [pause] Yes, [word]." Missed words are taught one at a time. When 3 have been missed (or the check ends), they are practiced together in shuffled rounds, with known words added when there are too few cards. A missed word is taught again and comes back after 2 cards. Each word needs 3 correct reads in the rounds, then it is done for today.</p>
-      <p><b>Landmark stories.</b> When a student reaches a landmark, the celebration offers a printable page of short stories that practice that block of 25 words. The Landmark stories link on the student page appears after the first landmark and lists only the blocks reached.</p>
+      <p><b>Landmark stories.</b> When a student reaches a landmark, the celebration offers a printable page of one continuing story, The Bell on the Trail. The student picks a hiker and a dog buddy the first time. Each page is one part with three chapters that practice that block of 25 words. The Landmark stories link on the student page appears after the first landmark and lists only the blocks reached.</p>
       <p><b>Keep.</b> A word learned this way turns yellow. Each time it is read correctly on a new day, it moves closer to green. After 2 more practice days it counts as known. A miss starts the day count over, and the points already earned are kept. Each session begins with a cold read of yellow words. A word that turned green after being learned is read cold once more after 7 practice days. If it is missed, it goes back to yellow and keeps its points. A word read right earns credit for the day. A word missed is taught again and read until it is right twice, but it does not earn credit that day and its count starts over.</p>
       <p><b>Points.</b> The trail counts points. Each word is worth 6 points. A word read right at the check earns all 6. A missed word earns 1 point when it is learned, 2 more when it is read right on the next practice day, and 3 more on the day after that, when it turns green. Finishing every word on the trail adds a 100 point bonus, so a 150 word trail is 1000 points. Points are never taken away. The word chart below the trail shows which words are known.</p>
       <p><b>Practice limit.</b> When a student has 10 practicing (yellow) words, or the number set under the cog, new words stop being checked. The session reads every practicing word instead, and checking starts again when fewer are left.</p>
@@ -335,10 +341,16 @@ body.printing-cert #cert{display:flex!important}
   <div class="top noprint"><button class="btn small" id="lmBack">Back to student</button></div>
   <h1 id="lmTitle"></h1>
   <p class="sub" id="lmFor"></p>
+  <div id="lmPick" class="noprint" hidden>
+    <p style="font-weight:800;margin:6px 0">Pick your hiker</p><div id="pickH" class="pickrow"></div>
+    <p style="font-weight:800;margin:10px 0 6px">Pick your trail buddy (a dog)</p><div id="pickD" class="pickrow"></div>
+    <button class="btn go" id="pickGo" disabled style="margin-top:12px">Start the book</button>
+  </div>
   <div class="row noprint" style="margin-bottom:8px">
     <label for="lmBlock">Words</label>
     <select id="lmBlock" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff"></select>
     <button class="btn go" id="lmPrint">Print</button>
+    <button class="btn small" id="lmChange" hidden>Change characters</button>
   </div>
   <div id="lmOut"></div>
   <p class="status noprint" id="lmWords"></p>
@@ -402,6 +414,8 @@ body.printing-cert #cert{display:flex!important}
     <select id="setWarm" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff;width:100%"><option value="0">All of them</option><option>3</option><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option></select>
     <p class="status" style="text-align:left">When new words are paused, every yellow word is read. Otherwise this limit applies.</p>
     <p class="status" style="text-align:left">The first two are 3, the pause limit is 10 and the yellow words read is 5 unless you change them. These advanced settings are saved in this browser on this device and apply to every student.</p>
+    <p style="text-align:left;margin:14px 0 4px"><label><input type="checkbox" id="setBold"> <b>Bold the high frequency words in the stories</b></label></p>
+    <p class="status" style="text-align:left">Bolds the words from the 150 word list that the student has reached (new and review). It is off unless you turn it on. Word endings such as -s or -ing are not bolded.</p>
     <p style="text-align:left;margin:14px 0 4px"><label><input type="checkbox" id="setTimer"> <b>Hidden 5 second word timer</b></label></p>
     <p class="status" style="text-align:left">A Yes tapped more than 5 seconds after the word appears is saved as not yet. Nothing on the student's screen shows it. It is on unless you turn it off.</p>
     <div class="lenbtns"><button class="btn go" id="setSave">Save</button><button class="btn small" id="setCancel">Cancel</button></div>
@@ -541,7 +555,7 @@ function renderHome() {
     const c = counts(st);
     const row = document.createElement("div"); row.className = "stu";
     row.innerHTML = `<div class="grow"><div class="name">${esc(st.name)}<span class="mini" role="img" aria-label="Trail progress"><i style="width:${Math.min(100, Math.round(pointsOf(st) / totalPts(st) * 100))}%"></i></span></div>
-      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div></div>`;
+      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div>${badges(st)}</div>`;
     const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Delete";
     del.onclick = e => {
       e.stopPropagation();
@@ -554,6 +568,7 @@ function renderHome() {
       row.append(flag);
     }
     if (st.rep) row.append(sentButton(st, renderHome));
+    row.querySelectorAll(".badges span").forEach(b => { b.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(+b.dataset.lm); }; });   // a badge opens that landmark's stories
     if (landmarksReached(st)) {   // stories for the latest landmark block, once the student has reached one
       const sb = document.createElement("button"); sb.className = "btn small"; sb.textContent = "Print stories";
       sb.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(landmarksReached(st)); };
@@ -604,6 +619,9 @@ const LANDMARKS = [["Pine Grove","🌲"],["Creek Crossing","🌉"],["Wildflower 
   ["Duck Pond","🦆"],["Log Cabin","🛖"],["Berry Patch","🫐"],["Eagle Ridge","🦅"],["Snow Line","❄️"],["The Summit","🏔️"]];
 // Which landmarks (by index into LANDMARKS) a trail uses: one every 25 words, so 6, 8 or 12 of them.
 const LM_SETS = { 6: [0, 2, 5, 4, 9, 11], 8: [0, 1, 3, 5, 4, 7, 9, 11], 12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
+// One badge for each landmark the student has reached.
+const badges = st => { const n = landmarksReached(st); if (!n) return ""; const L = lmList(st).slice(0, n);
+  return `<div class="badges" aria-label="Landmarks reached: ${L.map(l => esc(l[0])).join(", ")}">${L.map(l => `<span title="${esc(l[0])}: stories" data-lm="${L.indexOf(l) + 1}">${l[1]}</span>`).join("")}</div>`; };
 const lmList = st => LM_SETS[goalOf(st) / LANDMARK].map(i => LANDMARKS[i]);
 const TRAIL_PTS = [[55,490],[185,440],[335,490],[495,435],[650,485],[735,365],[595,310],[435,365],[275,305],[110,255],[250,185],[430,120],[650,80]];
 let trailPath = null;
@@ -1801,6 +1819,48 @@ function renderWeekPanel() {
     + `<div style="margin-top:12px"><button class="btn yellow" id="weekBtn">Print Progress Reports and Game Cards</button></div><p class="status" id="weekNote"></p>`;
   $("weekBtn").onclick = () => openWeekPdf([...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk), $("weekBtn"), $("weekNote"), `Progress reports and game cards ${today()}.pdf`);
 }
+// The trail picture for the progress report: the same path, landmarks and boot as the app. The boot has the total points under it.
+function trailPicture(g, st, ox, oy, k) {
+  const { pts } = trailSamples(), lms = lmList(st), cnt = lms.length, LP = LANDMARK * WORD_PTS, goal = totalPts(st), n = Math.min(pointsOf(st), goal), EM = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const at = f => { const x = Math.min(1, f) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), t = x - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; };
+  const line = (a, w, c, dash) => { g.beginPath(); a.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.lineWidth = w; g.strokeStyle = c; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); };
+  g.save(); g.translate(ox, oy); g.scale(k, k);
+  g.beginPath(); g.roundRect(0, 0, 800, 540, 28); g.clip();
+  const sky = g.createLinearGradient(0, 0, 0, 540); sky.addColorStop(0, "#bfe3fa"); sky.addColorStop(1, "#e6f4e0"); g.fillStyle = sky; g.fillRect(0, 0, 800, 540);
+  g.fillStyle = "#ffd76a"; g.beginPath(); g.arc(55, 48, 26, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.9)"; [[200, 45, 55, 15], [240, 36, 34, 13], [470, 30, 48, 13]].forEach(e => { g.beginPath(); g.ellipse(e[0], e[1], e[2], e[3], 0, 0, 7); g.fill(); });
+  g.fillStyle = "rgba(169,200,216,.55)"; g.beginPath(); [[0, 250], [90, 150], [170, 220], [270, 110], [380, 215], [470, 150], [560, 225], [650, 140], [800, 250], [800, 540], [0, 540]].forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill();
+  g.fillStyle = "rgba(159,211,160,.55)"; g.beginPath(); g.moveTo(0, 540); g.lineTo(0, 330); g.quadraticCurveTo(200, 260, 400, 300); g.quadraticCurveTo(600, 340, 800, 280); g.lineTo(800, 540); g.fill();
+  g.font = `26px ${EM}`; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.globalAlpha = .85;
+  [["🌲", 40, 330], ["🌲", 700, 450], ["🌲", 360, 250], ["🌳", 120, 400], ["🌳", 560, 255], ["🌲", 40, 160], ["🌲", 720, 215], ["🌲", 300, 60]].forEach(t => g.fillText(t[0], t[1], t[2]));
+  g.globalAlpha = 1; g.lineCap = "round"; g.lineJoin = "round";
+  line(pts, 30, "#7a4f27"); line(pts, 22, "#f1e2c1"); line(pts, 3, "#c9b79c", [2, 12]);
+  const bf = bootFrac(st, bootAt(st)), bp = Math.floor(bf * (pts.length - 1));
+  if (bf > 0) line([...pts.slice(0, bp + 1), at(bf)], 14, "#2f7d4f");
+  g.textAlign = "center";
+  const dot = (x, y, r, fill, label, size) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 4; g.strokeStyle = "#2b2118"; g.stroke(); if (label) { g.fillStyle = "#2b2118"; g.font = `800 ${size}px ${GC_FONT}`; g.fillText(label, x, y + size * .35); } };
+  const tag = (t, x, y, ink) => { g.font = `800 18px ${GC_FONT}`; g.lineWidth = 4; g.strokeStyle = "#fff"; g.strokeText(t, x, y); g.fillStyle = ink; g.fillText(t, x, y); };
+  dot(TRAIL_PTS[0][0], TRAIL_PTS[0][1], 14, "#2f7d4f"); tag("Start", TRAIL_PTS[0][0], TRAIL_PTS[0][1] + 36, "#2b2118");
+  lms.forEach((lm, i) => {
+    const [x, y] = at((i + 1) / cnt), last = i === cnt - 1, got = n >= (last ? goal : (i + 1) * LP), r = last ? 27 : 21;
+    g.globalAlpha = got ? 1 : .4; g.font = `${last ? 40 : 30}px ${EM}`; g.fillText(lm[1], x, y - r - 8); g.globalAlpha = 1;
+    dot(x, y, r, got ? "#f0a500" : "#fff", String(last ? goal : (i + 1) * LP), last ? 20 : 17);
+    tag(lm[0], x, y + r + 22, got ? "#2b2118" : "#5d6470");
+  });
+  g.font = `44px ${EM}`; g.fillText("🚩", TRAIL_PTS[12][0] + 52, TRAIL_PTS[12][1] - 8);
+  const [bx, by] = at(bf);
+  dot(bx, by, 20, "#fff"); g.font = `26px ${EM}`; g.fillText("🥾", bx, by + 10);
+  const label = `${n} points`; g.font = `800 22px ${GC_FONT}`;
+  const lw = g.measureText(label).width + 28, ly = by + 30;
+  let px = bx;   // keep the pill off a landmark name that sits near it
+  lms.forEach((lm, i) => { const [lx, lyy] = at((i + 1) / cnt), nw = (g.font = `800 18px ${GC_FONT}`, g.measureText(lm[0]).width) / 2 + 8; g.font = `800 22px ${GC_FONT}`;
+    const near = Math.abs(lx - px) < nw + lw / 2 && lyy + 12 < ly + 40 && lyy + 40 > ly - 6;
+    if (near) px = lx > bx ? lx - nw - lw / 2 : lx + nw + lw / 2; });
+  px = Math.max(lw / 2 + 8, Math.min(792 - lw / 2, px));
+  g.fillStyle = "#fff"; g.strokeStyle = "#2b2118"; g.lineWidth = 3; g.beginPath(); g.roundRect(px - lw / 2, ly, lw, 34, 17); g.fill(); g.stroke();
+  g.fillStyle = "#2b2118"; g.fillText(label, px, ly + 24);
+  g.restore(); g.textAlign = "left";
+}
 function weekCanvas(st) {
   const W = 1275, H = 1650, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d"), w = weekInfo(st), col = studentColor(st)[1], M = 90;
@@ -1815,19 +1875,18 @@ function weekCanvas(st) {
   const stats = [["Days on the trail", String(w.days)], ["Points earned", w.ptsKnown ? String(w.pts) : "–"], ["Words learned", String(w.learned.length)]];
   const bw = (W - 2 * M - 2 * 30) / 3;
   stats.forEach((s, i) => {
-    const x = M + i * (bw + 30), y = 270;
-    g.fillStyle = "#f6f1e6"; g.strokeStyle = "#cfc6b0"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, bw, 200, 24); g.fill(); g.stroke();
-    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 100px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 112);
-    g.font = `500 30px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 168);
+    const x = M + i * (bw + 30), y = 235;
+    g.fillStyle = "#f6f1e6"; g.strokeStyle = "#cfc6b0"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, bw, 125, 22); g.fill(); g.stroke();
+    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 70px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 75);
+    g.font = `500 27px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 112);
   });
   g.textAlign = "left";
-  // Trail bar
-  const goal = goalOf(st); let y = 540;
-  g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words known so far", M, y);
-  g.textAlign = "right"; g.fillText(`${w.known} of ${goal}`, W - M, y); g.textAlign = "left"; y += 30;
-  g.fillStyle = "#e6e0cf"; g.beginPath(); g.roundRect(M, y, W - 2 * M, 44, 22); g.fill();
-  const fw = Math.max(44, (W - 2 * M) * Math.min(1, w.known / goal)); g.fillStyle = col; g.beginPath(); g.roundRect(M, y, fw, 44, 22); g.fill();
-  y += 150;
+  // The trail, with the boot where the student is and the total points under it
+  const goal = goalOf(st), TK = 0.86, TW = 800 * TK, TH = 540 * TK; let y = 385;
+  trailPicture(g, st, (W - TW) / 2, y, TK);
+  y += TH + 44;
+  g.fillStyle = "#2b2118"; g.font = `700 34px ${GC_FONT}`; g.textAlign = "center"; g.fillText(`Words known so far: ${w.known} of ${goal}`, W / 2, y); g.textAlign = "left";
+  y += 82;
   // Word bubbles shrink as the list grows, so a long stretch still fits on one page. bottom is the lowest the rows may reach.
   const chips = (list, fill, ink, maxN, bottom) => {
     const place = (words, size) => {
@@ -1845,12 +1904,12 @@ function weekCanvas(st) {
   };
   const since = w.first ? "so far" : "since the last report";
   g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText(`Words learned ${since}`, M, y); y += 62;
-  if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", Infinity, 1040);
+  if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", Infinity, 1120);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? `No new words finished ${since}.` : "New words will be listed from now on.", M, y); y += 70; }
   y += 30; g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words we are still practicing", M, y); y += 62;
-  if (w.practicing.length) chips(w.practicing, "#fdeabd", "#7a5200", 12);
+  if (w.practicing.length) chips(w.practicing, "#fdeabd", "#7a5200", 10, y + 8);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText("None right now.", M, y); y += 70; }
-  y += 20; g.fillStyle = "#5b5144"; g.font = `500 32px ${GC_FONT}`; g.fillText("At home, ask your child to read these words out loud.", M, y); y += 90;
+  y += 20; g.fillStyle = "#5b5144"; g.font = `500 32px ${GC_FONT}`; g.fillText("At home, ask your child to read these words out loud.", M, y); y += 70;
   // Teacher note
   g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Note from teacher", M, y); y += 20;
   g.strokeStyle = "#9a917d"; g.lineWidth = 2;
@@ -1989,8 +2048,8 @@ function gcCanvas(kind, text, name, color, trail) {
   g.fillStyle = color; g.fillRect(0, 0, S, H);
   g.strokeStyle = "#8a8f94"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
   g.textAlign = "center"; g.textBaseline = "middle";
-  let px = 125; g.font = `700 ${px}px ${GC_FONT}`;
-  while (g.measureText(text).width > W - S - 60 && px > 30) { px -= 4; g.font = `700 ${px}px ${GC_FONT}`; }
+  let px = 125; g.font = `400 ${px}px ${GC_FONT}`;
+  while (g.measureText(text).width > W - S - 60 && px > 30) { px -= 4; g.font = `400 ${px}px ${GC_FONT}`; }
   g.fillStyle = "#2b2118"; g.fillText(text, cx, 86);
   if (trail) g.drawImage(trail, W - trail.width - 8, H - trail.height - 12);
   g.font = `500 24px ${GC_FONT}`; g.fillStyle = "#666"; g.textAlign = "left"; g.fillText(name, S + 14, H - 20, W - S - (trail ? trail.width : 0) - 26);
@@ -1999,7 +2058,7 @@ function gcCanvas(kind, text, name, color, trail) {
 let gcBlob = null;
 // A student's own set: the word cards, stripe color and boot mark.
 const studentSet = st => ({ st, picks: gcPick(st), color: studentColor(st)[1], trail: bootMark(), lost: GC_LOST });
-const loadFonts = () => Promise.all(["700 40px Teachers", "800 40px Fredoka", "500 24px Teachers"].map(f => document.fonts.load(f))).catch(() => {});
+const loadFonts = () => Promise.all(["700 40px Teachers", "400 40px Teachers", "800 40px Fredoka", "500 24px Teachers"].map(f => document.fonts.load(f))).catch(() => {});
 // Draws the directions and cards starting on the PDF's current page.
 function drawGamePages(doc, set) {
   const { st, picks, color, trail, lost } = set;
@@ -2065,9 +2124,9 @@ async function openGamePdf() {
 $("gcAgain").onclick = () => renderGameCards();
 $("gcBack").onclick = () => { if (gcFromIns) { renderInsights(); show("insights"); } else { renderStudent(); show("student"); } };
 $("gcPrint").onclick = openGamePdf;
-$("cogBtn").onclick = () => { $("setReps").value = String(REP_DAY1); $("setMiss").value = String(TARGET_MISS_LIMIT); $("setCap").value = String(YELLOW_CAP); $("setWarm").value = String(WARMUP_MAX); $("setTimer").checked = WORD_TIMER; $("setModal").hidden = false; };
+$("cogBtn").onclick = () => { $("setReps").value = String(REP_DAY1); $("setMiss").value = String(TARGET_MISS_LIMIT); $("setCap").value = String(YELLOW_CAP); $("setWarm").value = String(WARMUP_MAX); $("setTimer").checked = WORD_TIMER; $("setBold").checked = (state.settings || {}).boldHfw === true; $("setModal").hidden = false; };
 $("setCancel").onclick = () => { $("setModal").hidden = true; };
-$("setSave").onclick = () => { state.settings = { reps: parseInt($("setReps").value, 10), missLimit: parseInt($("setMiss").value, 10), yellowCap: parseInt($("setCap").value, 10), warmup: parseInt($("setWarm").value, 10), wordTimer: $("setTimer").checked }; applySettings(); save(); $("setModal").hidden = true; };
+$("setSave").onclick = () => { state.settings = { reps: parseInt($("setReps").value, 10), missLimit: parseInt($("setMiss").value, 10), yellowCap: parseInt($("setCap").value, 10), warmup: parseInt($("setWarm").value, 10), wordTimer: $("setTimer").checked, boldHfw: $("setBold").checked }; applySettings(); save(); $("setModal").hidden = true; };
 $("ctxBack").onclick = () => { renderStudent(); show("student"); };
 $("ctxSent").onclick = () => { ctx.mode = "sent"; makeContext(false); };
 $("ctxStory").onclick = () => { ctx.mode = "story"; makeContext(false); };
@@ -2115,22 +2174,46 @@ function celebrate(S, st) {
 }
 $("celebOk").onclick = () => { $("celeb").hidden = true; };
 // Stories for each 25-word block, shown when a landmark is reached. Each story uses only words from that block, earlier words, and simple sound-it-out words.
-const LM_STORIES = {"1": [{"t": "The Cat", "l": ["I have a cat.", "The cat was in a bag.", "That is not a bag for a cat!", "It is at the mat with you."]}, {"t": "Dan and the Dog", "l": ["Dan and a dog ran from a hill to the pond.", "The dog is big.", "Dan is not as big as the dog.", "He sat on a log.", "The dog sat on a rock."]}, {"t": "Are You a Cat?", "l": ["Are you a cat or a dog?", "You are not a cat.", "You are not a dog.", "You can be a pup!", "This is a bag of ham for you."]}], "2": [{"t": "Tim and His Pup", "l": ["Tim had a pup.", "His pup can run and hop.", "It will dig in the mud.", "When the pup is in the mud, Tim is mad.", "But Tim is glad about his pup."]}, {"t": "What Is in the Bag?", "l": ["What is in the bag?", "Is it a cat? No!", "Is it a hen? No!", "If it is not a cat or a hen, what is it?", "It is one big bug!", "They all ran out."]}, {"t": "By the Pond", "l": ["We sit by the pond.", "It is hot, so we swim.", "There is an ant on the log!", "Do not sit on it!", "Up it ran on my leg.", "Would your pup swim?", "It would! No more ants!"]}], "3": [{"t": "Her Cat", "l": ["She has a cat.", "Her cat likes to nap in the sun.", "It is time to get up!", "Then it will run.", "Who is that?", "It is her cat!"]}, {"t": "The Pond", "l": ["We ran to the pond.", "Some ducks were in the pond.", "I could see them swim.", "Their legs were wet.", "Now I will hop into the pond with them!", "How fun it is!"]}, {"t": "A New Hat", "l": ["Meg has a new hat.", "It is red.", "Other people like it.", "Which hat is new?", "Only one hat is new.", "It has been in the van.", "Just Meg and me got it."]}], "4": [{"t": "Our Van", "l": ["Here is our van.", "It is very big.", "Dad will go to the shop in it.", "Two of us can go.", "Mom may go with us.", "Then we go back home."]}, {"t": "The Hill", "l": ["I know a hill.", "It is over the pond.", "Many ants are on the hill.", "Dad and I ran up it.", "I got up first!", "Where is Dad?", "He is down the hill, back by the pond."]}, {"t": "Good Ham", "l": ["Dad will make good ham.", "It is hot, hot, hot!", "Mom did not have any.", "These buns are good, also.", "I have more than Dad!", "Use a bun, this way.", "Dad is glad, and we all hug him."]}], "5": [{"t": "A Hot Day", "l": ["It is a hot day.", "It is too hot to work.", "We want to swim.", "After his work, Dad will take us to the pond.", "It is a long way, but it is fun."]}, {"t": "Help Mom", "l": ["Mom must find her bag.", "I want to help.", "Look in the van.", "Look through the hut.", "Look in the tub!", "Well, it is right here!", "It was on the bed."]}, {"t": "The Little Pig", "l": ["The little pig is most glad in the mud.", "Its mud pit was made by the pig.", "Each day, it digs more.", "It is too much mud for Dad!", "It should not get out, because the mud is so good.", "Even Dad can not get it out!", "Think before you hug it."]}], "6": [{"t": "The Old Man", "l": ["An old man sat by the water.", "He got a rod and a hat.", "Why is the man still?", "He needs a fish!", "Come back, fish, come back!", "He did not get off the log."]}, {"t": "My Name", "l": ["My name is {N}.", "I am big.", "My pup has the same name!", "I say it, and the pup runs around me.", "It never gets off the mat."]}, {"t": "A Great Gift", "l": ["Dad got something for me.", "It is such a great gift!", "I want another one.", "Next time, I will get it again.", "Those are the last ones in the world."]}], "7": [{"t": "At School", "l": ["We went to school.", "Three of us read at a desk.", "Every one has a place.", "The best part is the song.", "Tell me what you thought."]}, {"t": "The House", "l": ["A small house is under a high hill.", "Part of it is red.", "Dad found it.", "He put his bag in it.", "Both of us thought it might be great."]}, {"t": "A Good Year", "l": ["It was a good year.", "I went away to camp.", "I set up a tent.", "It was really fun while it was hot.", "That is life!", "I own the tent."]}], "8": [{"t": "The Book", "l": ["Meg has a book.", "It is white, with a red top.", "She gives it to Tim.", "Tim came to get it.", "Tim reads it, and he keeps it.", "He always reads it to the end."]}, {"t": "My Room", "l": ["I live in a small room.", "My room is not big.", "There is a bed and a desk.", "The rug is left of the bed.", "Between the desk and the bed is a lamp.", "I am sure it is better than a tent.", "A room without a lamp is not fun."]}, {"t": "Free Stuff", "l": ["Is it free? Yes!", "I read the information.", "Few things are free.", "Let me show you.", "You do not need money.", "Once, I got a hat for free.", "It was hard to give it up."]}], "9": [{"t": "Night", "l": ["It is night.", "The children get in bed.", "Dad reads a page.", "He puts out the lamp.", "Please be still until day.", "Since it is night, no one will play."]}, {"t": "In the City", "l": ["A group of men run in the city.", "It was a large city.", "They had food in hand.", "They run enough to be hot.", "Each man has a number on his head.", "Today they will play."]}, {"t": "The Black Cat", "l": ["The black cat ran up the line.", "Up, up, up in the air!", "Did you ever see a cat in the air?", "Please call the men.", "They open a net.", "They try to help the cat down."]}], "10": [{"t": "The Red Car", "l": ["My family has a red car.", "It is a real fast car.", "Mother took us to the shop.", "During the day, we saw a lot of people.", "It is far, but we are not sad.", "The car is full of bags."]}, {"t": "Dad's Job", "l": ["Someone told Dad about a job.", "It is an important job.", "Dad must change his hat.", "However, he can not find it.", "Mother can find anything.", "She told him it is on his head!"]}, {"t": "The Far Hill", "l": ["A person sat on the side of a far hill.", "A light was on in the hut.", "Of course, the person went to see.", "A red car was against the hut.", "It was full of people.", "The person did feel glad."]}], "11": [{"t": "The Game", "l": ["We play a game together.", "Meg and Tim run along the path.", "Meg is first, and Tim is second.", "Tim is young, and Meg is not.", "Soon the game is done."]}, {"t": "The Box", "l": ["Dad has a special box.", "It is red and black.", "Nothing is in it yet.", "He will buy a gift for it.", "It is a kind gift, so he will take care.", "He puts it in the box."]}, {"t": "The Word List", "l": ["I have a list of words.", "I have seen each word.", "I often read the list in the sun.", "Though it is long, I will start.", "In order, I read each word.", "Then the job is done."]}], "12": [{"t": "Four Ducks", "l": ["Here is a story about four ducks.", "The ducks sat in front of the pond.", "They heard a sound.", "Oh no! It was a big frog!", "The ducks were almost in the water.", "They ran up on the land."]}, {"t": "The Problem", "l": ["I have a problem.", "I ask Mom what it will mean.", "She is able to help.", "She tells me to write it down.", "Maybe it is not so bad.", "Now I learn about it."]}, {"t": "The Shop", "l": ["A long time ago, a man had a shop on the street.", "It was his business.", "He had everything: hats, bags, and jam.", "Nothing else was above the shop but the sun.", "He did not stop.", "His face was glad."]}]};
+const BOOK = {"1": {"c": [{"t": "A Foggy Morning", "l": ["{H} and {D} sat on a log at the bottom of the trail. It is a foggy morning. The fog is as thick as milk.", "On the hill is a hut, and in the hut is a bell. The bell is for a foggy morning. The fog is thick, and it is not fun on the trail. But the bell rings and rings, and you run to the bell. In the hut is a hot bun!", "{H} sat. {D} sat. It is not fun to sit and sit.", "\"The bell is not ringing!\" {H} yells.", "{D} yaps at the hill. This is not a fun morning."]}, {"t": "Where Is Pam?", "l": ["Pam is a pal of {H}. Pam ran to the hut at six, with a bag of buns.", "Is Pam on the trail? The fog is as thick as it was. Pam can not run to the bell. It is not ringing!", "\"I have a plan,\" {H} yells. \"{D}, you and I are to run on the trail, from the bottom to the hut!\"", "{D} hops and yaps. It is a job for a pal.", "{D} dug in the mud and yaps. On a rock is a bun! It is a bun from Pam. It is a hint for the trail."]}, {"t": "Pine Grove", "l": ["{H} and {D} ran on to Pine Grove. The pines are as big as a bus, and the fog is not as thick.", "On a rock is a bun, and on a log is a bun. {D} yaps at the bun on the log.", "\"Not for you, {D}!\" {H} yells. \"It is a hint from Pam!\"", "On a pine is a note. \"I drop a bun on a rock as a hint for you. I have a bag of buns. I run on the trail to the hut. Pam.\"", "{H} is glad. Pam is not lost! But the fog is thick, and the bell is not ringing. Ding! It is on the hill! Is it Pam at the bell? {H} and {D} ran on from Pine Grove, as fast as a jet."]}], "r": ""}, "2": {"c": [{"t": "Wildflower Meadow", "l": ["{H} and {D} ran from Pine Grove to Wildflower Meadow. They ran by a patch of yellow flowers and by a patch of red flowers. In the fog, the flowers glow.", "There was no bun on the rock! \"There is no bun,\" {H} yells. \"What would Pam do?\"", "On a log is a red coat. It is the coat of Pam. In the coat is a note. \"It is a cold road, but I will run on to the hut. Pam.\"", "{D} yaps. Pam is on a cold road, with no coat! {H} will zip the coat in the bag, and they will run on."]}, {"t": "A Gold Ding", "l": ["The fog was so thick. Ding! Ding! Ding!", "\"It is the bell!\" {H} yells. \"It is ringing! We can run to it!\"", "But it was one ding, and no more. {D} yaps at a dark thing, a fast thing, in the fog.", "It was as dark as coal. It had a gold thing in its bill. It hops on the road, flaps, and is gone!", "\"Was it the bell?\" {H} yells. {D} yaps. They ran on."]}, {"t": "Toad on the Road", "l": ["A toad sat on the road, as slow as a log.", "\"Is that a crow?\" {H} yells. \"It had a gold thing!\"", "\"A crow!\" the toad yells. \"A crow with a gold bell! It ran by on this road, up the hill, to the Halfway Lookout. Ring, ring, ring! I can not nap!\"", "\"Run up the road, and run fast!\" the toad yells.", "A crow had the bell! But what for? {H} and {D} ran on, up the road."]}], "r": "{H} and {D} ran on the trail to find Pam and the bell. Pam dropped buns on rocks, and they ran by Pine Grove."}, "3": {"c": [{"t": "The Halfway Lookout", "l": ["{H} and {D} ran up the road to the Halfway Lookout. There is a bench there, and a rock wall. From the Lookout you can see the trail, but now you can only see a sea of fog.", "On the bench is a bun and a note. \"I ran on to the Waterfall. Pam.\"", "Then, ding! Ding! Ding! It was loud, and it was close. {D} yaps and yaps.", "In a big tree is a crow, with a gold bell on a rope. It is the bell from the hut!", "{H} ran to the tree. The crow sees them! It hops, but it is not fast with the bell."]}, {"t": "Jet", "l": ["The crow sat in the tree with the bell. It was a tiny crow, and it was as scared as {H}.", "\"Do not be mad! It is Jet, and I had to get the bell!\" the crow yells.", "\"What for?\" {H} yells. \"People can not see the trail! Some people are in the fog!\"", "\"The bell is so loud,\" Jet yells. \"My tiny brother is in a nest by the hut. When it rings, he is scared, and he can not nap. It is a rest for my brother.\"", "\"Now I can not get it up the hill. The bell is so big. And now people are in the fog, and it is just me.\""]}, {"t": "A Big Problem", "l": ["{H} sat by the tree. The bell is for the hut, but how? It is a big bell, and the hill is long.", "\"Jet, was Pam on the trail?\" {H} yells. \"She has a red hat and a bag of buns.\"", "\"Yes,\" Jet yells. \"She ran by on the trail, to the Waterfall. She was in a rush.\"", "{H} has a plan. The bell is for the hut, and {he} will get it there, with {D} and Jet.", "Jet hops on a branch. \"I will help,\" he yells. The sky is dark, and the fog is thick. They have been on the trail for some time."]}], "r": "{H} and {D} ran by the Meadow. A toad yelled that a crow had the bell."}, "4": {"c": [{"t": "The Roar", "l": ["The Waterfall roars. It was very loud. {H}, {D}, and Jet ran down the path to the Waterfall, with the bell.", "The bridge is down! It is in two bits, on the rocks. It is a long way down to the Waterfall, and the rocks are wet.", "On the rocks past the gap is a red hat. It is the hat of Pam!", "\"Pam ran this way,\" {H} yells. \"But where is Pam?\"", "{D} yaps at the Waterfall. The roar was very loud, and it was so wet."]}, {"t": "The Rope Plan", "l": ["\"We may use the rope from the bell,\" {H} yells. \"But how can we get it past the gap?\"", "Jet hops. \"Jet can do it,\" he yells. \"It is a short hop for a crow!\"", "Jet got the rope in his bill. He zipped over the gap, and sat on a log.", "\"Good job, Jet!\" {H} yells.", "{H} and {D} pull the rope and fix it to a rock, and Jet fixes it to a rock past the gap. Now the log has a rope to hold."]}, {"t": "Pam", "l": ["{H} was first on the log. It was wet and slick, but the rope was good. Then {D} ran, and Jet was with the bell.", "Past the gap, by the Waterfall, is a dry spot. In it, with a bag of buns, is Pam!", "\"{H}! {D}!\" Pam yells. \"I ran up the trail to the hut. The bridge fell, and the fog was so thick that I sat and sat!\"", "They hug. Pam has a bun for {D}. \"Here is the bell,\" {H} yells. \"We have it, and we may get it to the hut.\"", "Pam is cold, so {H} will pass Pam the red coat and the red hat. Pam is glad. \"Here we go,\" she yells."]}], "r": "{H} and {D} sat with Jet the crow. Jet had the bell, and the bell was so loud for his tiny brother. {H} will get the bell to the hut."}, "5": {"c": [{"t": "The Wind", "l": ["After the Waterfall, the trail goes up to Eagle Ridge. The wind is strong! It lifts the red hat on Pam, and it is gone! \"Even my hat!\" Pam yells.", "They must take the trail on the ridge. The wind hits them, and the bell rings, ding, in the wind.", "\"Hold the bell!\" {H} yells. \"It must not ring!\"", "They think the ridge is long, and the wind is much too strong. But they have the rope, and each of them helps.", "Jet looks at the sky. He was scared. He did not want to yell it, but a big thing was in the sky."]}, {"t": "The Eagle", "l": ["Up in the sky was an eagle. It was big, as big as a bus, and its wings were wide.", "\"It looks at the bell,\" Jet yells. \"The bell is shiny, and it should not be in the wind!\"", "The eagle dips down, down, down. Jet hid in the coat. Pam pulls the red coat on the bell, and {H} holds it.", "{D} yaps and yaps at the eagle. It was a big job for a little dog.", "The eagle zips through the wind, and {D} jumps. The eagle can not get the bell, and it swings back."]}, {"t": "Jet Is Brave", "l": ["\"I must help,\" Jet yells. He was scared, but he did not want to be scared.", "Jet hops from the coat. He zips at the eagle and yells a big \"Caw!\" The eagle looks at him, and it is very, very mad.", "But Jet is quick. He zips down the ridge and by a rock, and the eagle goes after him, over the ridge, and out of the trail.", "After a long time, Jet is back, tired. \"Well, that is that,\" he yells.", "\"You are brave,\" {H} yells. \"Most crows would not do it. It is big work!\" Jet is glad. He gets the rope, and they all go on."]}], "r": "{H}, {D}, and Jet ran to the Waterfall, and the bridge was down. They used the rope to cross, and Pam was in a dry spot!"}, "6": {"c": [{"t": "The Last Hill", "l": ["Dark clouds sit on the hill. A storm is next. \"This is the last hill,\" {H} says. \"The hut is around the bend. We must come to the hut before the storm!\"", "The hill is steep, and the bell is big. They pass the bell. \"I will take it for a time!\" Pam says.", "Then the fog is so thick that {D} can not find the trail. {D} sits, and then {D} yaps and yaps.", "\"Why does {D} yap?\" Pam says. \"Something is in the fog!\"", "It is a lamp! It is the hut, at last. On the porch is Gran, with the lamp. The bell is not on the hut."]}, {"t": "Gran and the Hut", "l": ["Gran runs to them. \"You have the bell!\" Gran says. \"You are all wet. Come in, come in!\"", "Jet hops by the door. \"It was me,\" he says. \"I got the bell, and I am so sorry. It is so loud, and my little brother is in a nest by the hut. He never slept when it rang.\"", "Gran sat by Jet. \"I am glad you are here,\" Gran says. \"I did not know the bell was so loud. But we need it, for the people on the trail. It is the same bell, and it can be a friend.\"", "\"We can ring it soft in the morning,\" Gran says. \"And when the fog is thick, we will ring it loud. Your brother will know what it is for.\"", "Jet was glad. \"That is a great plan,\" he says. \"Those are good rules for a bell.\""]}, {"t": "Ring the Bell", "l": ["Then the storm is here. The wind is strong, and the sky is dark. It is a big, big fog.", "They hang the bell next to the hut. {H} takes the rope. \"Ready?\" {H} yells.", "Ding! Ding! Ding! The bell rings, loud and strong, again and again.", "Out in the fog, people on the trail can not see the path. They had been lost. But now they run to the ring.", "A man and a girl with a map run to the bell. The toad hops in, as slow as a log.", "In the hut it is dry and warm. Pam sets out the last buns. The little brother of Jet peeks out of the nest. \"It is a friend,\" he says.", "The fog is thick, and the storm is big, but the bell rings. And this time, no one is lost."]}], "r": "The wind hit Eagle Ridge, and an eagle zipped for the shiny bell. Jet was brave, and the eagle ran off."}};
+const HIKERS = [["Benny","b"],["Sam","b"],["Max","b"],["Leo","b"],["Penny","g"],["Tess","g"],["Jill","g"],["Mia","g"]];
+const BUDDIES = ["Bark","Scout","Rex","Ziggy","Peanut","Biscuit"];
 let lmTarget = 1;
 // Landmarks reached so far (one per 25 words, which is 150 points each). Stories unlock one block per landmark.
 const landmarksReached = st => Math.floor(Math.min(pointsOf(st), totalPts(st)) / (LANDMARK * WORD_PTS));
+const bookText = (l, bk) => { const g = bk.g === "g"; return l.replace(/\{H\}/g, bk.h).replace(/\{D\}/g, bk.d).replace(/\{He\}/g, g ? "She" : "He").replace(/\{he\}/g, g ? "she" : "he").replace(/\{his\}/g, g ? "her" : "his").replace(/\{him\}/g, g ? "her" : "him"); };
+function boldWords(t, k, bk) {
+  const on = (state.settings || {}).boldHfw === true, set = new Set(WORDS.slice(0, k * LANDMARK).map(w => w.toLowerCase()));
+  if (!on) return esc(t);
+  return t.split(/([A-Za-z]+)/).map((p, i) => i % 2 && set.has(p.toLowerCase()) && p !== bk.h && p !== bk.d ? `<b>${p}</b>` : esc(p)).join("");
+}
+let pickH = null, pickD = null;
+function renderPicker() {
+  $("pickH").innerHTML = HIKERS.map(([n, g]) => `<button class="pk ${g}${pickH && pickH[0] === n ? " on" : ""}" data-n="${n}">${n}</button>`).join("");
+  $("pickD").innerHTML = BUDDIES.map(n => `<button class="pk d${pickD === n ? " on" : ""}" data-n="${n}">${n}</button>`).join("");
+  $("pickH").querySelectorAll("button").forEach(b => b.onclick = () => { pickH = HIKERS.find(h => h[0] === b.dataset.n); renderPicker(); });
+  $("pickD").querySelectorAll("button").forEach(b => b.onclick = () => { pickD = b.dataset.n; renderPicker(); });
+  $("pickGo").disabled = !(pickH && pickD);
+}
+$("pickGo").onclick = () => { const st = cur(); if (!st || !pickH || !pickD) return; st.book = { h: pickH[0], g: pickH[1], d: pickD }; save(); renderLm(parseInt($("lmBlock").value, 10)); };
+$("lmChange").onclick = () => { const st = cur(); if (!st) return; delete st.book; pickH = null; pickD = null; save(); renderLm(parseInt($("lmBlock").value, 10)); };
 function renderLm(k) {
   const st = cur(); if (!st) return;
-  const from = (k - 1) * LANDMARK + 1, to = k * LANDMARK;
-  $("lmTitle").textContent = `Stories for words ${from} to ${to}`;
-  $("lmFor").textContent = `For ${st.name}`;
-  $("lmOut").innerHTML = (LM_STORIES[k] || []).map(x => `<div class="lmstory"><h2>${esc(x.t)}</h2>${x.l.map(l => `<p>${esc(l.replace(/\{N\}/g, st.name))}</p>`).join("")}</div>`).join("");
+  const from = (k - 1) * LANDMARK + 1, to = k * LANDMARK, bk = st.book, bd = BOOK[k];
+  $("lmTitle").textContent = `Part ${k}`;
+  $("lmFor").textContent = `The Bell on the Trail, for ${st.name}`;
+  $("lmPick").hidden = !!bk; $("lmChange").hidden = !bk; $("lmPrint").hidden = !bk;
+  if (!bk) { renderPicker(); $("lmOut").innerHTML = ""; $("lmWords").textContent = ""; return; }
+  const P = l => `<p>${boldWords(bookText(l, bk), k, bk)}</p>`;
+  const rec = bd.r ? `<div class="lmrecap"><b>Last time:</b> ${boldWords(bookText(bd.r, bk), k, bk)}</div>` : "";
+  const chs = bd.c.map((x, i) => `<div class="lmstory"><h2>Chapter ${(k - 1) * 3 + i + 1}: ${esc(x.t)}</h2>${x.l.map(P).join("")}</div>`).join("");
+  $("lmOut").innerHTML = rec + chs + `<div class="lmend">${k === 6 ? "THE END" : "TO BE CONTINUED..."}</div>`;
   $("lmWords").textContent = "Words practiced in these stories: " + WORDS.slice(from - 1, to).join(", ") + ".";
 }
 function showLmStories(k) {
   const st = cur(); if (!st) return;
-  const reached = Math.max(landmarksReached(st), k), names = lmList(st);
-  $("lmBlock").innerHTML = Array.from({ length: reached }, (_, i) => `<option value="${i + 1}">${i * LANDMARK + 1} to ${(i + 1) * LANDMARK}  (${esc((names[i] || LANDMARKS[i])[0])})</option>`).join("");
+  k = Math.min(k, 6);
+  const reached = Math.min(6, Math.max(landmarksReached(st), k)), names = lmList(st);
+  $("lmBlock").innerHTML = Array.from({ length: reached }, (_, i) => `<option value="${i + 1}">Part ${i + 1}: words ${i * LANDMARK + 1} to ${(i + 1) * LANDMARK}  (${esc((names[i] || LANDMARKS[i])[0])})</option>`).join("");
   $("lmBlock").value = String(k); renderLm(k); show("lmstories");
 }
 $("lmBlock").onchange = () => renderLm(parseInt($("lmBlock").value, 10));

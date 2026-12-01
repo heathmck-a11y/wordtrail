@@ -73,6 +73,7 @@ textarea{width:100%;min-height:110px}
 .walk{display:block;margin:4px auto 16px;background:#ffd23f;color:#2b2118;animation:glow 1.3s ease-in-out infinite alternate}.walk[hidden]{display:none}
 @keyframes glow{from{box-shadow:0 0 4px 1px #ffd23f}to{box-shadow:0 0 22px 10px #ffb300}}
 @media (prefers-reduced-motion:reduce){.walk{animation:none;box-shadow:0 0 18px 8px #ffb300}}
+.sent{vertical-align:middle}.stu{flex-wrap:wrap}.stu .due{margin-top:0}
 .due{color:#7a5200;background:#fdeabd;border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem;display:inline-block;margin-top:4px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
@@ -250,7 +251,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn quiet" id="ctxBtn" hidden>Practice learned words in context</button>
       <button class="btn quiet" id="lmBtn" hidden>Landmark stories</button>
     </div>
-    <div class="due" id="stuDue" hidden>📄 Send progress report</div>
+    <div id="stuDue" hidden><span class="due">📄 Send progress report</span> <span id="stuSent"></span></div>
     <p class="status" id="stuWeekNote"></p>
     <p class="status" id="stuMsg"></p>
   </div>
@@ -540,13 +541,17 @@ function renderHome() {
     const c = counts(st);
     const row = document.createElement("div"); row.className = "stu";
     row.innerHTML = `<div class="grow"><div class="name">${esc(st.name)}<span class="mini" role="img" aria-label="Trail progress"><i style="width:${Math.min(100, Math.round(pointsOf(st) / totalPts(st) * 100))}%"></i></span></div>
-      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div>${reportDue(st) ? `<div class="due">📄 Send progress report</div>` : ""}</div>`;
+      <div class="meta">${c.known} known · ${c.learning} practicing · ${c.pending} missed</div></div>`;
     const del = document.createElement("button"); del.className = "btn small"; del.textContent = "Delete";
     del.onclick = e => {
       e.stopPropagation();
       if (del.dataset.armed) { state.students = state.students.filter(s => s.id !== st.id); save(); renderHome(); }
       else { del.dataset.armed = 1; del.textContent = "Tap again to delete"; setTimeout(() => { del.dataset.armed = ""; del.textContent = "Delete"; }, 3000); }
     };
+    if (reportDue(st)) {   // flag, Sent home and Delete sit side by side
+      const flag = document.createElement("span"); flag.className = "due"; flag.textContent = "📄 Send progress report";
+      row.append(flag, sentButton(st, renderHome));
+    }
     row.appendChild(del);
     row.onclick = () => { curId = st.id; renderStudent(); show("student"); };
     list.appendChild(row);
@@ -705,6 +710,7 @@ function renderStudent() {
   renderTrail(st);
   $("stuWeekNote").textContent = "";
   $("stuDue").hidden = !reportDue(st);
+  $("stuSent").replaceChildren(sentButton(st, renderStudent));
   $("certBtn").hidden = pointsOf(st) < totalPts(st);
   $("wordsHead").textContent = `All ${goalOf(st)} words`;
   $("stuMsg").textContent = "";
@@ -1751,8 +1757,18 @@ function renderInsights() {
 const REPORT_DAYS = 4, MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isoDaysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const fmtDay = iso => { const d = new Date(iso + "T00:00:00"); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
-// A progress report is due after REPORT_DAYS practice days (dates with a session) since the last report was made.
-const reportDue = st => (st.pdates || []).filter(d => d > (st.reportSeen || "")).length >= REPORT_DAYS;
+// A progress report is due after REPORT_DAYS practice days (dates with a session) since the teacher last tapped Sent home.
+// Opening or printing a report does not clear it.
+const reportDue = st => (st.pdates || []).filter(d => d > (st.sentSeen || "")).length >= REPORT_DAYS;
+function sentButton(st, after) {
+  const b = document.createElement("button"); b.className = "btn small sent"; b.textContent = "Sent home";
+  b.onclick = e => {
+    e.stopPropagation();
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Tap again: sent home"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Sent home"; }, 3000); return; }
+    st.sentSeen = (st.pdates || [])[(st.pdates || []).length - 1] || ""; save(); after();
+  };
+  return b;
+}
 function weekInfo(st) {
   const dates = (st.pdates || []).slice(-REPORT_DAYS), days = dates.length;   // the last practice days, not calendar days
   const from = dates[0] || today(), to = dates[days - 1] || today();
@@ -1824,12 +1840,6 @@ async function makeWeekPdf(ids) {
   ids.forEach((id, i) => { const st = state.students.find(s => s.id === id); if (!st) return; if (i) doc.addPage(); doc.addImage(weekCanvas(st), "JPEG", 0, 0, 8.5, 11); });
   weekBlob = doc.output("blob"); return URL.createObjectURL(weekBlob);
 }
-function markReported(ids) {
-  ids.forEach(id => { const st = state.students.find(s => s.id === id); if (st) st.reportSeen = (st.pdates || [])[(st.pdates || []).length - 1] || ""; });
-  save();
-  const st = cur(); if (st) $("stuDue").hidden = !reportDue(st);
-  document.querySelectorAll("#weekList input").forEach(i => { if (ids.includes(i.dataset.wk)) { i.checked = false; const b = i.parentNode.querySelector(".status b"); if (b) b.textContent = "report made"; } });
-}
 // Used by Teacher insights (checked students) and by the student page (that student only).
 async function openWeekPdf(ids, btn, note, filename) {
   if (!ids.length) { note.textContent = "Check at least one student."; return; }
@@ -1839,13 +1849,11 @@ async function openWeekPdf(ids, btn, note, filename) {
   btn.disabled = true; btn.textContent = "Making PDF..."; note.textContent = "";
   try {
     const url = await makeWeekPdf(ids);
-    let made = !inClaude;
     if (inClaude) {
       let saved = false;
-      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: weekBlob }); saved = true; made = true; note.textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
+      try { const dl = await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: weekBlob }); saved = true; note.textContent = "The PDF was saved. Open the saved file to print."; } } catch (e) { if (e && e.code === "declined") saved = true; }
       if (!saved) note.textContent = "The PDF could not be saved here.";
     } else if (win) { win.location.href = url; note.innerHTML = `If the PDF did not open, <a href="${url}" target="_blank">open it here</a>.`; }
-    if (made) markReported(ids);
   } catch (e) { if (win) win.close(); note.textContent = "The PDF could not be made here."; }
   btn.disabled = false; btn.textContent = label;
 }
@@ -1853,7 +1861,7 @@ $("stuWeekBtn").onclick = () => { const st = cur(); if (st) openWeekPdf([st.id],
 $("insBtn").onclick = () => { renderInsights(); show("insights"); };
 $("insBack").onclick = () => { renderHome(); show("home"); };
 // ---- Game cards for home practice: LOST! ----
-const GC_WORDS = 10;   // student set: every yellow word, then green words to reach this many cards
+const GC_WORDS = 10;   // student set: every yellow and red word, then green words to reach this many cards
 const GC_LOST = 3;     // lost! cards in a student set
 const GC_GROUP_TOTAL = 14, GC_GROUP_LOST = 4;   // group sets from Teacher insights
 const GC_COLORS = [["blue", "#2b7bd6"], ["purple", "#7b4bc0"], ["orange", "#e8832a"], ["teal", "#1f9d9d"], ["pink", "#d9569a"], ["green", "#3fa34d"], ["coral", "#f0605d"], ["sky blue", "#3ab0e8"]];
@@ -1868,9 +1876,9 @@ function studentColor(st) {
 }
 let gcCurrent = null;
 function gcPick(st) {
-  const by = { learning: [], known: [] };
+  const by = { pending: [], learning: [], known: [] };
   WORDS.slice(0, goalOf(st)).forEach(w => { const e = st.words[w]; if (e && by[e.s]) by[e.s].push(w); });
-  const out = by.learning.map(w => ({ w, k: "learning" }));
+  const out = [...by.learning.map(w => ({ w, k: "learning" })), ...by.pending.map(w => ({ w, k: "pending" }))];
   shuffle(by.known).slice(0, Math.max(0, GC_WORDS - out.length)).forEach(w => out.push({ w, k: "known" }));
   return gcFill(out, GC_WORDS);
 }
@@ -1896,7 +1904,7 @@ function renderGameCards(group, words, kind) {
     <div class="gcgrid">${picks.map(word).join("")}${lost.join("")}</div>`;
   const n = picks.length;
   if (group) { $("gcNote").textContent = `Group set: ${n} word cards for the ${kind === "hard" ? "all-time hard words that most students have missed" : "words that several students are still working on"}, plus ${GC_GROUP_LOST} cards that say lost!. The stripe color is gold. The picture on this set is a ${pic[1]}.`; $("gcLinkRow").hidden = true; return; }
-  $("gcNote").textContent = n ? `${st.name}'s stripe color is ${col[0]}. ${picks.filter(o => o.k === "learning").length} yellow and ${picks.filter(o => o.k === "known").length} green word cards, plus ${GC_LOST} cards that say lost!. The picture on this set is a ${pic[1]}.` + (new Set(picks.map(o => o.w)).size < n ? ` ${st.name} has ${new Set(picks.map(o => o.w)).size} yellow and green words so far, so some words are on more than one card to make ${n} word cards.` : "") : `${st.name} has no yellow or green words yet. Check or practice some words first.`;
+  $("gcNote").textContent = n ? `${st.name}'s stripe color is ${col[0]}. ${picks.filter(o => o.k === "pending").length} red, ${picks.filter(o => o.k === "learning").length} yellow and ${picks.filter(o => o.k === "known").length} green word cards, plus ${GC_LOST} cards that say lost!. The picture on this set is a ${pic[1]}.` + (new Set(picks.map(o => o.w)).size < n ? ` ${st.name} has ${new Set(picks.map(o => o.w)).size} words so far, so some words are on more than one card to make ${n} word cards.` : "") : `${st.name} has no checked words yet. Check some words first.`;
   $("gcLinkRow").hidden = true;
 }
 // Loads jsPDF only when a PDF is asked for, so the rest of the app never depends on the network.

@@ -554,6 +554,11 @@ function renderHome() {
       row.append(flag);
     }
     if (st.rep) row.append(sentButton(st, renderHome));
+    if (landmarksReached(st)) {   // stories for the latest landmark block, once the student has reached one
+      const sb = document.createElement("button"); sb.className = "btn small"; sb.textContent = "Print stories";
+      sb.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(landmarksReached(st)); };
+      row.append(sb);
+    }
     row.appendChild(del);
     row.onclick = () => { curId = st.id; renderStudent(); show("student"); };
     list.appendChild(row);

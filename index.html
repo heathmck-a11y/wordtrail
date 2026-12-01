@@ -73,7 +73,7 @@ textarea{width:100%;min-height:110px}
 .walk{display:block;margin:4px auto 16px;background:#ffd23f;color:#2b2118;animation:glow 1.3s ease-in-out infinite alternate}.walk[hidden]{display:none}
 @keyframes glow{from{box-shadow:0 0 4px 1px #ffd23f}to{box-shadow:0 0 22px 10px #ffb300}}
 @media (prefers-reduced-motion:reduce){.walk{animation:none;box-shadow:0 0 18px 8px #ffb300}}
-.sent{vertical-align:middle}.stu{flex-wrap:wrap}.stu .due{margin-top:0}
+.sent{vertical-align:middle}.stu{flex-wrap:wrap}.stu .due{margin-top:0}button.due{font-family:inherit;border:2px solid #e0a800;cursor:pointer;box-shadow:0 2px 0 #e0a800}#homeNote:empty{display:none}button.due[hidden]{display:none}
 .due{color:#7a5200;background:#fdeabd;border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem;display:inline-block;margin-top:4px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
@@ -186,6 +186,7 @@ body.printing-cert #cert{display:flex!important}
       <input type="text" id="newName" placeholder="Student name" maxlength="30" autocomplete="off">
       <button class="btn go" id="addBtn">Add student</button>
     </div>
+    <p class="status" id="homeNote"></p>
     <div id="stuList"></div>
     <p class="status" id="stuEmpty">No students yet. Add one above.</p>
   </div>
@@ -250,7 +251,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn quiet" id="ctxBtn" hidden>Practice learned words in context</button>
       <button class="btn quiet" id="lmBtn" hidden>Landmark stories</button>
     </div>
-    <div id="stuDue" hidden><span class="due">📄 Send progress report</span> <span id="stuSent"></span></div>
+    <div id="stuDue" hidden><button class="due" id="stuFlag">📄 Send progress report</button> <span id="stuSent"></span></div>
     <p class="status" id="stuWeekNote"></p>
     <p class="status" id="stuMsg"></p>
   </div>
@@ -532,7 +533,7 @@ function counts(st) {
 // HOME
 // ====================================================================
 function renderHome() {
-  const list = $("stuList"); list.innerHTML = "";
+  const list = $("stuList"); list.innerHTML = ""; $("homeNote").textContent = "";
   $("stuEmpty").hidden = state.students.length > 0;
   // Students who have gone longest without a session are listed first. A student who just did a session moves to the bottom.
   const lastOf = st => st.lastAt || ((st.pdates || []).length ? Date.parse(st.pdates[st.pdates.length - 1]) || 0 : 0);
@@ -547,10 +548,12 @@ function renderHome() {
       if (del.dataset.armed) { state.students = state.students.filter(s => s.id !== st.id); save(); renderHome(); }
       else { del.dataset.armed = 1; del.textContent = "Tap again to delete"; setTimeout(() => { del.dataset.armed = ""; del.textContent = "Delete"; }, 3000); }
     };
-    if (reportDue(st)) {   // flag, Sent home and Delete sit side by side
-      const flag = document.createElement("span"); flag.className = "due"; flag.textContent = "📄 Send progress report";
-      row.append(flag, sentButton(st, renderHome));
+    if (reportDue(st)) {   // flag, Sent home and Delete sit side by side. Sent home appears once a report has been opened.
+      const flag = document.createElement("button"); flag.className = "due"; flag.textContent = "📄 Send progress report";
+      flag.onclick = e => { e.stopPropagation(); printFor(st, flag, $("homeNote")); };   // opens the report and game cards, not the student page
+      row.append(flag);
     }
+    if (st.rep) row.append(sentButton(st, renderHome));
     row.appendChild(del);
     row.onclick = () => { curId = st.id; renderStudent(); show("student"); };
     list.appendChild(row);
@@ -708,8 +711,7 @@ function renderStudent() {
   $("startBtn").textContent = Object.keys(st.words).length ? "Back on the trail" : "Hit the trail";
   renderTrail(st);
   $("stuWeekNote").textContent = "";
-  $("stuDue").hidden = !reportDue(st);
-  $("stuSent").replaceChildren(sentButton(st, renderStudent));
+  showSent(st);
   $("certBtn").hidden = pointsOf(st) < totalPts(st);
   $("wordsHead").textContent = `All ${goalOf(st)} words`;
   $("stuMsg").textContent = "";
@@ -772,6 +774,7 @@ $("startBtn").dataset.ready = 1;
 function startSession() {
   const st = cur(); if (!st) return;
   st.pdates = st.pdates || []; if (!st.pdates.includes(today())) st.pdates.push(today());
+  st.ptimes = st.ptimes || {}; st.ptimes[today()] = Date.now();
   st.lastAt = Date.now();   // moves the student to the bottom of the home list
   session = { queue: [], run: null, cur: null, modal: null, warmDone: false, pendingRuns: 0, skip: [],
     endAt: Date.now() + (state.minutes || DEFAULT_MINUTES) * 60000, timeUp: false, paused: false, pausedAt: 0, startIdx: st.nextIdx, startPts: pointsOf(st), startBoot: bootAt(st),
@@ -1057,9 +1060,9 @@ function endSession(early) {
   const S = session, st = cur(); S.modal = null; $("modal").hidden = true;
   if (early !== true && S.lastAns) takeStep(st);   // a footstep for finishing (timer or words ran out), not for ending early
   // One log entry per day, used by the progress reports.
-  { const add = pointsOf(st) - (S.startPts || 0); st.log = st.log || []; let e = st.log.find(x => x.d === today());
+  { const add = pointsOf(st) - (S.startPts || 0); st.log = st.log || []; let e = st.log.find(x => x.d === today() && x.t > (st.repAt || 0));   // practice after a report starts a new entry
     if (!e) { e = { d: today(), pts: 0, mastered: [], learned: [] }; st.log.push(e); }
-    e.pts += add; (S.mastered || []).forEach(w => { if (!e.mastered.includes(w)) e.mastered.push(w); }); (S.learned || []).forEach(w => { if (!e.learned.includes(w)) e.learned.push(w); });
+    e.t = Date.now(); e.pts += add; (S.mastered || []).forEach(w => { if (!e.mastered.includes(w)) e.mastered.push(w); }); (S.learned || []).forEach(w => { if (!e.learned.includes(w)) e.learned.push(w); });
     st.log = st.log.slice(-60); }
   save();
   $("sumWho").textContent = `${st.name}, ${today()}. Nice hiking!`;
@@ -1756,32 +1759,40 @@ function renderInsights() {
 const REPORT_DAYS = 4, MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isoDaysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const fmtDay = iso => { const d = new Date(iso + "T00:00:00"); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
-// A progress report is due after REPORT_DAYS practice days (dates with a session) since the teacher last tapped Sent home.
-// Opening or printing a report does not clear it.
-const reportDue = st => (st.pdates || []).filter(d => d > (st.sentSeen || "")).length >= REPORT_DAYS;
+// A progress report covers everything practiced since the last report that was sent home. It is due after REPORT_DAYS practice days.
+// Opening or printing a report does not clear it. Sent home clears exactly what was on the last report opened.
+const sentMark = st => ({ at: st.sentAt || 0, seen: st.sentSeen || "" });   // seen: date mark, used for practice saved without a time
+const newDates = (st, m) => (st.pdates || []).filter(d => { const t = (st.ptimes || {})[d]; return t ? t > m.at : d > m.seen; });
+const reportDue = st => newDates(st, sentMark(st)).length >= REPORT_DAYS;
 function sentButton(st, after) {
   const b = document.createElement("button"); b.className = "btn small sent"; b.textContent = "Sent home";
   b.onclick = e => {
     e.stopPropagation();
+    if (!st.rep) return;
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Tap again: sent home"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Sent home"; }, 3000); return; }
-    st.sentSeen = (st.pdates || [])[(st.pdates || []).length - 1] || ""; save(); after();
+    st.sentAt = st.rep.at; st.sentSeen = st.rep.last; st.prevRep = st.rep; delete st.rep; save(); after();
   };
   return b;
 }
 function weekInfo(st) {
-  const dates = (st.pdates || []).slice(-REPORT_DAYS), days = dates.length;   // the last practice days, not calendar days
-  const from = dates[0] || today(), to = dates[days - 1] || today();
-  const log = (st.log || []).filter(e => e.d >= from && e.d <= to);
+  let m = sentMark(st), dates = newDates(st, m), again = false;
+  if (!dates.length && (st.pdates || []).length) {   // nothing new since the last one was sent: show that report again
+    again = true;
+    if (st.prevRep) { m = st.prevRep.from; dates = newDates(st, m); }
+    else { dates = st.pdates.slice(-REPORT_DAYS); m = { at: 0, seen: st.pdates[st.pdates.length - dates.length - 1] || "" }; }
+  }
+  const days = dates.length, from = dates[0] || today(), to = dates[days - 1] || today();
+  const log = (st.log || []).filter(e => e.t ? e.t > m.at && e.d >= from : e.d > m.seen);
   const learned = []; log.forEach(e => (e.mastered || []).forEach(w => { if (!learned.includes(w)) learned.push(w); }));
   const c = counts(st);
   const practicing = WORDS.slice(0, goalOf(st)).filter(w => st.words[w] && (st.words[w].s === "learning" || st.words[w].s === "pending"));
-  return { from, to, days, pts: log.reduce((n, e) => n + (e.pts || 0), 0), ptsKnown: log.length > 0 || days === 0, learned, known: c.known, practicing };
+  return { from, to, days, again, mark: m, first: !m.at && !m.seen, pts: log.reduce((n, e) => n + (e.pts || 0), 0), ptsKnown: log.length > 0 || days === 0, learned, known: c.known, practicing };
 }
 function renderWeekPanel() {
   const ss = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)), box = $("insWeek");
   if (!ss.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<h2>Progress cards for parents</h2><p style="margin:0 0 8px">Covers each student's last ${REPORT_DAYS} practice days. Students who are due for a report are checked. Each student gets a report page followed by new game cards. Print single-sided so cutting the cards does not cut a report. Each page shows only that student's name.</p>`
-    + `<div id="weekList">${ss.map(st => { const w = weekInfo(st); return `<label style="display:block;margin:4px 0"><input type="checkbox" data-wk="${st.id}" ${reportDue(st) ? "checked" : ""}> <b>${esc(st.name)}</b> <span class="status" style="display:inline">${w.days} practice day${w.days === 1 ? "" : "s"} on this report${reportDue(st) ? " · <b>report due</b>" : ""}</span></label>`; }).join("")}</div>`
+  box.innerHTML = `<h2>Progress cards for parents</h2><p style="margin:0 0 8px">Each report covers practice since the last one you sent home. Students who are due for a report are checked. Each student gets a report page followed by new game cards. Print single-sided so cutting the cards does not cut a report. Each page shows only that student's name.</p>`
+    + `<div id="weekList">${ss.map(st => { const w = weekInfo(st); return `<label style="display:block;margin:4px 0"><input type="checkbox" data-wk="${st.id}" ${reportDue(st) ? "checked" : ""}> <b>${esc(st.name)}</b> <span class="status" style="display:inline">${w.days} practice day${w.days === 1 ? "" : "s"} on this report${w.again ? " (nothing new, repeats the last one sent)" : ""}${reportDue(st) ? " · <b>report due</b>" : ""}</span></label>`; }).join("")}</div>`
     + `<div style="margin-top:12px"><button class="btn yellow" id="weekBtn">Print Progress Reports and Game Cards</button></div><p class="status" id="weekNote"></p>`;
   $("weekBtn").onclick = () => openWeekPdf([...document.querySelectorAll("#weekList input:checked")].map(i => i.dataset.wk), $("weekBtn"), $("weekNote"), `Progress reports and game cards ${today()}.pdf`);
 }
@@ -1812,15 +1823,25 @@ function weekCanvas(st) {
   g.fillStyle = "#e6e0cf"; g.beginPath(); g.roundRect(M, y, W - 2 * M, 44, 22); g.fill();
   const fw = Math.max(44, (W - 2 * M) * Math.min(1, w.known / goal)); g.fillStyle = col; g.beginPath(); g.roundRect(M, y, fw, 44, 22); g.fill();
   y += 150;
-  const chips = (list, fill, ink, maxN) => {
-    const shown = list.slice(0, maxN), more = list.length - shown.length; if (more > 0) shown.push(`+${more} more`);
-    g.font = `700 38px ${GC_FONT}`; let x = M, rows = 1;
-    shown.forEach(t => { const cw = g.measureText(t).width + 40; if (x + cw > W - M) { x = M; y += 68; rows++; } g.fillStyle = fill; g.beginPath(); g.roundRect(x, y - 40, cw, 58, 29); g.fill(); g.fillStyle = ink; g.fillText(t, x + 20, y); x += cw + 14; });
-    y += 70;
+  // Word bubbles shrink as the list grows, so a long stretch still fits on one page. bottom is the lowest the rows may reach.
+  const chips = (list, fill, ink, maxN, bottom) => {
+    const place = (words, size) => {
+      const k = size / 38; g.font = `700 ${size}px ${GC_FONT}`; let x = M, dy = 0;
+      const at = words.map(t => { const cw = g.measureText(t).width + 40 * k; if (x + cw > W - M) { x = M; dy += 68 * k; } const p = { t, x, dy, cw }; x += cw + 14 * k; return p; });
+      return { at, dy, k, size };
+    };
+    const fits = r => !bottom || y + r.dy <= bottom;
+    let n = Math.min(list.length, maxN), r;
+    const words = () => n < list.length ? [...list.slice(0, n), `+${list.length - n} more`] : list;
+    for (const size of [38, 32, 27, 24]) { r = place(words(), size); if (fits(r)) break; }
+    while (!fits(r) && n > 1) { n--; r = place(words(), 24); }
+    r.at.forEach(p => { g.fillStyle = fill; g.beginPath(); g.roundRect(p.x, y + p.dy - 40 * r.k, p.cw, 58 * r.k, 29 * r.k); g.fill(); g.fillStyle = ink; g.fillText(p.t, p.x + 20 * r.k, y + p.dy); });
+    y += r.dy + 70;
   };
-  g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText(`Words learned in the last ${REPORT_DAYS} practice days`, M, y); y += 62;
-  if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", 18);
-  else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? `No new words finished in the last ${REPORT_DAYS} practice days.` : "New words will be listed from now on.", M, y); y += 70; }
+  const since = w.first ? "so far" : "since the last report";
+  g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText(`Words learned ${since}`, M, y); y += 62;
+  if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", Infinity, 1040);
+  else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? `No new words finished ${since}.` : "New words will be listed from now on.", M, y); y += 70; }
   y += 30; g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words we are still practicing", M, y); y += 62;
   if (w.practicing.length) chips(w.practicing, "#fdeabd", "#7a5200", 12);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText("None right now.", M, y); y += 70; }
@@ -1836,13 +1857,17 @@ let weekBlob = null;
 async function makeWeekPdf(ids) {
   await loadJsPdf(); await loadFonts();
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "in", format: "letter" });
+  const made = [];
   ids.map(id => state.students.find(s => s.id === id)).filter(Boolean).forEach((st, i) => {
     if (i) doc.addPage();
+    const w = weekInfo(st);
     doc.addImage(weekCanvas(st), "JPEG", 0, 0, 8.5, 11);
+    if (w.days && !w.again) made.push([st, { at: Date.now(), last: w.to, from: w.mark }]);
     const set = studentSet(st);
     if (set.picks.length) { doc.addPage(); drawGamePages(doc, set); }
   });
-  weekBlob = doc.output("blob"); return URL.createObjectURL(weekBlob);
+  weekBlob = doc.output("blob");
+  made.forEach(([st, rep]) => { st.rep = rep; st.repAt = rep.at; }); if (made.length) save(); return URL.createObjectURL(weekBlob);
 }
 // Used by Teacher insights (checked students) and by the student page (that student only).
 async function openWeekPdf(ids, btn, note, filename) {
@@ -1861,7 +1886,18 @@ async function openWeekPdf(ids, btn, note, filename) {
   } catch (e) { if (win) win.close(); note.textContent = "The PDF could not be made here."; }
   btn.disabled = false; btn.textContent = label;
 }
-$("stuWeekBtn").onclick = () => { const st = cur(); if (st) openWeekPdf([st.id], $("stuWeekBtn"), $("stuWeekNote"), `${st.name.replace(/[^\w -]+/g, "").trim() || "student"} progress report and game cards ${today()}.pdf`); };
+function showSent(st) {
+  $("stuDue").hidden = !reportDue(st) && !st.rep; $("stuFlag").hidden = !reportDue(st);
+  $("stuSent").replaceChildren(...(st.rep ? [sentButton(st, renderStudent)] : []));
+}
+async function printFor(st, btn, note) {
+  await openWeekPdf([st.id], btn, note, `${st.name.replace(/[^\w -]+/g, "").trim() || "student"} progress report and game cards ${today()}.pdf`);
+  // Show the Sent home button now, keeping the message under the print button.
+  if (note.id === "homeNote") { const kept = [...note.childNodes]; renderHome(); note.replaceChildren(...kept); }
+  else if (cur() === st) showSent(st);
+}
+$("stuWeekBtn").onclick = () => { const st = cur(); if (st) printFor(st, $("stuWeekBtn"), $("stuWeekNote")); };
+$("stuFlag").onclick = () => { const st = cur(); if (st) printFor(st, $("stuFlag"), $("stuWeekNote")); };
 $("insBtn").onclick = () => { renderInsights(); show("insights"); };
 $("insBack").onclick = () => { renderHome(); show("home"); };
 // ---- Game cards for home practice: LOST! ----

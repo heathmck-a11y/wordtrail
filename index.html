@@ -70,6 +70,9 @@ textarea{width:100%;min-height:110px}
 .stu .name{font-weight:700;font-size:1.05rem;line-height:1.2;display:flex;align-items:center;gap:10px}
 .stu .mini{flex:0 0 auto;width:72px;height:10px;background:#d4e4dc;border-radius:99px;overflow:hidden}
 .stu .mini i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.walk{display:block;margin:4px auto 16px;background:#ffd23f;color:#2b2118;animation:glow 1.3s ease-in-out infinite alternate}.walk[hidden]{display:none}
+@keyframes glow{from{box-shadow:0 0 4px 1px #ffd23f}to{box-shadow:0 0 22px 10px #ffb300}}
+@media (prefers-reduced-motion:reduce){.walk{animation:none;box-shadow:0 0 18px 8px #ffb300}}
 .due{color:#7a5200;background:#fdeabd;border-radius:99px;padding:3px 10px;font-weight:700;font-size:.82rem;display:inline-block;margin-top:4px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
@@ -195,7 +198,7 @@ body.printing-cert #cert{display:flex!important}
       <p><b>Points.</b> The trail counts points. Each word is worth 6 points. A word read right at the check earns all 6. A missed word earns 1 point when it is learned, 2 more when it is read right on the next practice day, and 3 more on the day after that, when it turns green. Finishing every word on the trail adds a 100 point bonus, so a 150 word trail is 1000 points. Points are never taken away. The word chart below the trail shows which words are known.</p>
       <p><b>Practice limit.</b> When a student has 10 practicing (yellow) words, or the number set under the cog, new words stop being checked. The session reads every practicing word instead, and checking starts again when fewer are left.</p>
       <p><b>Word timer.</b> A hidden timer starts when each word appears. If Yes is tapped more than 5 seconds later, the word is saved as not yet and the next card appears with no correction. The session summary lists these words. If you were slow to tap, use Undo and tap Yes again. The timer can be turned off under the cog.</p>
-      <p><b>Boot steps.</b> Finishing a session (the timer or the words run out) moves the boot one footstep, even with no points. Ending early does not. Footsteps do not change the score, and the boot waits just short of a landmark until the points reach it. The summary shows a close-up of the current stretch.</p>
+      <p><b>Boot steps.</b> Finishing a session (the timer or the words run out) moves the boot one footstep, even with no points. Ending early does not. Footsteps do not change the score, and the boot waits just short of a landmark until the points reach it. After a session, tap the glowing Show Progress button on the student page to see the boot walk. The walk always covers a short stretch so it can be seen, and ends where the boot belongs.</p>
       <p><b>Time limit.</b> Each session has a timer (you choose 1.5, 2, 3 or 4 minutes when you tap Hit the trail). A Pause button stops the timer if there is an interruption. When time is up, the session ends after the card on the screen. A word that was still being learned stays on the missed list and comes back next time. The next session picks up where this one left off.</p>
       <p>Words are the Kearns high-frequency list, words 1 to 300 (Texas Education Agency, 2021). Each trail is the first 150 words, worth 1000 points. Progress is saved in this browser on this device.</p>
     </details>
@@ -232,6 +235,7 @@ body.printing-cert #cert{display:flex!important}
   </div>
   <div class="chips" id="stuChips"></div>
   <div class="panel">
+    <button class="btn big walk" id="walkBtn" hidden>🥾 Show Progress</button>
     <div class="trailmap"><svg id="trailSvg" viewBox="0 0 800 540" role="img" aria-label="Winding trail with a landmark every 25 words"></svg></div>
     <div class="trailcap" id="trailCap"></div>
     <div id="nextInfo" style="margin:12px 0"></div>
@@ -288,7 +292,6 @@ body.printing-cert #cert{display:flex!important}
   <h1>Session summary</h1>
   <p class="sub" id="sumWho"></p>
   <div class="fan" id="sumFan" hidden><div class="fanE" id="fanE">🎉🥾🎉</div><div class="fanN" id="fanN">+0</div><div class="fanT" id="fanT">points today!</div></div>
-  <div class="panel"><svg id="zoomSvg" viewBox="0 0 400 400" role="img" aria-label="Close-up of the trail to the next landmark" style="width:100%;max-width:420px;margin:0 auto;display:block;border-radius:14px"></svg><p id="zoomCap" style="text-align:center;font-weight:800;margin:8px 0 0"></p></div>
   <div class="panel"><ul class="sumlist" id="sumList"></ul></div>
   <div class="row">
     <button class="btn go" id="sumBack">Back to student</button>
@@ -618,36 +621,39 @@ function takeStep(st) {
   if (!st.hike || st.hike.seg !== seg) st.hike = { seg, steps: 0 };
   st.hike.steps++;
 }
-// Close-up of the stretch between two landmarks, shown after a session: footprints from where the boot started to where it is now.
-function renderZoom(st, from) {
-  const LP = LANDMARK * WORD_PTS, lms = lmList(st), now = bootAt(st), n = Math.min(pointsOf(st), totalPts(st));
-  const k = Math.min(lms.length - 1, Math.floor(now / LP)), lo = k * LP;
-  const clamp = x => Math.max(0, Math.min(1, (x - lo) / LP)), a = clamp(from), b = clamp(now);
-  // A smooth S-curve from bottom to top, so a small step covers a visible distance on a small screen.
-  const bez = (a, b, c, d) => Array.from({ length: 41 }, (_, i) => { const t = i / 40, u = 1 - t; return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]); });
-  const P = [...bez([60, 350], [270, 385], [415, 300], [310, 245]), ...bez([310, 245], [205, 190], [0, 215], [75, 130]).slice(1), ...bez([75, 130], [130, 70], [240, 90], [335, 80]).slice(1)];
-  const L = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), total = L.reduce((x, y) => x + y, 0);
-  const at = f => { let d = f * total, i = 0; while (i < L.length - 1 && d > L[i]) d -= L[i++]; const t = Math.min(1, d / L[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t]; };
-  const line = P.map(q => q.join(" ")).join(" L");
-  const start = k ? lms[k - 1] : ["Start", "🚩"], end = lms[k];
-  const mark = (f, lm) => { const [x, y] = at(f); return `<text x="${x}" y="${y - 24}" text-anchor="middle" font-size="38">${lm[1]}</text><circle cx="${x}" cy="${y}" r="14" fill="#fff" stroke="#2b2118" stroke-width="4"/><text x="${x}" y="${y + 38}" text-anchor="middle" font-size="20" font-weight="800" fill="#2b2118" stroke="#fff" stroke-width="5" paint-order="stroke">${esc(lm[0])}</text>`; };
-  // A move is always drawn long enough to see: the trail of footprints starts at least MIN_SHOW back from the boot.
-  const MIN_SHOW = 52, from2 = b > a ? Math.max(0, Math.min(a, b - MIN_SHOW / total)) : b, len = (b - from2) * total;
-  let prints = "";
-  for (let d = 28; b > a && d <= Math.max(28, len); d += 22) { const [x, y] = at(Math.max(0, b - d / total)); prints += `<text x="${x}" y="${y + 7}" text-anchor="middle" font-size="19">👣</text>`; }
-  const [hx, hy] = at(b), [sx, sy] = at(from2), reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const move = !reduce && b > a ? `<animateTransform attributeName="transform" type="translate" from="${sx - hx} ${sy - hy}" to="0 0" dur="1.4s" fill="freeze"/>` : "";
-  $("zoomSvg").innerHTML = `<rect width="400" height="400" fill="#dff0e0"/><path d="M${line}" fill="none" stroke="#7a4f27" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M${line}" fill="none" stroke="#f1e2c1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`
-    + mark(0, start) + mark(1, end) + prints
-    + `<g>${move}<circle cx="${hx}" cy="${hy}" r="17" fill="#fff" stroke="#2b2118" stroke-width="3"/><text x="${hx}" y="${hy + 8}" text-anchor="middle" font-size="22">🥾</text></g>`;
-  $("zoomCap").textContent = n >= totalPts(st) ? "You reached the summit!" : now > from ? `Your boot moved! Next stop: ${end[0]}.` : `Next stop: ${end[0]}.`;
+const WALK_MIN = 0.08, WALK_MS = 3800;   // shortest walk shown (share of the whole trail) and how long it takes
+let walkRun = 0;
+// Moves the boot and the green walked path to f (0 to 1 along the trail).
+function placeBoot(f, hop) {
+  const { pts } = trailSamples(), x = f * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), t = x - i;
+  const q = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+  $("hiker").setAttribute("transform", `translate(${q[0].toFixed(1)} ${(q[1] - (hop || 0)).toFixed(1)})`);
+  $("walked").setAttribute("d", f > 0 ? "M" + [...pts.slice(0, i + 1), q].map(v => v[0].toFixed(1) + " " + v[1].toFixed(1)).join(" L") : "");
+}
+const bootFrac = (st, v) => Math.max(0, Math.min(1, v / wordPtsMax(st)));
+// Where the walk starts: where the boot was before, or a little further back when the gain is too small to see.
+const walkFrom = st => Math.max(0, Math.min(bootFrac(st, st.walk.from), bootFrac(st, bootAt(st)) - WALK_MIN));
+function playWalk() {
+  const st = cur(); if (!st || !st.walk) return;
+  const a = walkFrom(st), b = bootFrac(st, bootAt(st)), run = ++walkRun, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  delete st.walk; save(); $("walkBtn").hidden = true;
+  $("trailSvg").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  if (reduce) return placeBoot(b);
+  let t0 = null;
+  const frame = now => {
+    if (run !== walkRun) return;
+    if (t0 === null) t0 = now;
+    const t = Math.min(1, (now - t0) / WALK_MS), e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+    placeBoot(a + (b - a) * e, t < 1 ? Math.abs(Math.sin(t * Math.PI * 9)) * 9 : 0);   // a little bob with each step
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 function renderTrail(st) {
   const { pts } = trailSamples(), goal = totalPts(st), n = Math.min(pointsOf(st), goal), lms = lmList(st), cnt = lms.length, LP = LANDMARK * WORD_PTS;
-  const wmax = wordPtsMax(st), idx = Math.max(0, Math.min(pts.length - 1, Math.round(Math.min(bootAt(st), wmax) / wmax * (pts.length - 1))));
+  const wmax = wordPtsMax(st);
   const at = f => { const x = Math.min(1, f) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), t = x - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; };
   const d = a => "M" + a.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
-  const hiker = pts[idx];
   let g = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3fa"/><stop offset="1" stop-color="#e6f4e0"/></linearGradient></defs>
     <rect width="800" height="540" fill="url(#sk)"/>
     <circle cx="55" cy="48" r="26" fill="#ffd76a"/>
@@ -658,7 +664,7 @@ function renderTrail(st) {
     <path d="${d(pts)}" fill="none" stroke="#7a4f27" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d(pts)}" fill="none" stroke="#f1e2c1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d(pts)}" fill="none" stroke="#c9b79c" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>`;
-  if (idx > 0) g += `<path d="${d(pts.slice(0, idx + 1))}" fill="none" stroke="#2f7d4f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+  g += `<path id="walked" d="" fill="none" stroke="#2f7d4f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
   g += `<g><circle cx="${TRAIL_PTS[0][0]}" cy="${TRAIL_PTS[0][1]}" r="14" fill="#2f7d4f" stroke="#2b2118" stroke-width="3"/><text x="${TRAIL_PTS[0][0]}" y="${TRAIL_PTS[0][1] + 36}" text-anchor="middle" font-size="15" font-weight="800" fill="#2b2118" stroke="#fff" stroke-width="4" paint-order="stroke">Start</text></g>`;
   lms.forEach((lm, i) => {
     const [x, y] = at((i + 1) / cnt), num = (i + 1) * LP, got = n >= (i === cnt - 1 ? goal : num), last = i === cnt - 1, r = last ? 27 : 21;
@@ -668,14 +674,18 @@ function renderTrail(st) {
       <text x="${x}" y="${y + r + 22}" text-anchor="middle" font-size="15" font-weight="800" fill="${got ? "#2b2118" : "#5d6470"}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(lm[0])}</text></g>`;
   });
   g += `<text x="${TRAIL_PTS[12][0] + 52}" y="${TRAIL_PTS[12][1] - 8}" font-size="44">🚩</text>`;
-  g += `<g><circle cx="${hiker[0]}" cy="${hiker[1]}" r="20" fill="#fff" stroke="#2b2118" stroke-width="4"/><text x="${hiker[0]}" y="${hiker[1] + 10}" text-anchor="middle" font-size="26">🥾</text></g>`;
+  g += `<g id="hiker"><circle r="20" fill="#fff" stroke="#2b2118" stroke-width="4"/><text y="10" text-anchor="middle" font-size="26">🥾</text></g>`;
   $("trailSvg").innerHTML = g;
+  walkRun++;   // stops any walk still running
+  placeBoot(st.walk ? walkFrom(st) : bootFrac(st, bootAt(st)));
+  $("walkBtn").hidden = !st.walk;
   if (n >= goal) $("trailCap").textContent = `🏔️ Summit reached! All ${goal} points earned. 🚩`;
   else {
     const nextLm = Math.floor(n / LP), togo = (nextLm + 1) * LP - n;
     $("trailCap").textContent = `${n} of ${goal} points. ${togo} more point${togo === 1 ? "" : "s"} to ${lms[nextLm][0]} ${lms[nextLm][1]}`;
   }
 }
+$("walkBtn").onclick = playWalk;
 $("nameEdit").onclick = () => { const st = cur(); if (!st) return; $("nameInput").value = st.name; $("nameForm").hidden = false; $("nameInput").focus(); $("nameInput").select(); };
 function saveName() { const v = $("nameInput").value.trim(), st = cur(); if (!v || !st) { $("nameInput").focus(); return; } st.name = v; save(); renderStudent(); }
 $("nameSave").onclick = saveName;
@@ -713,7 +723,7 @@ function renderStudent() {
 $("stuBack").onclick = () => { renderHome(); show("home"); };
 $("stuReset").onclick = () => {
   const b = $("stuReset");
-  if (b.dataset.armed) { const st = cur(); st.words = {}; st.nextIdx = 0; st.acq = {}; delete st.hike; save(); b.dataset.armed = ""; b.textContent = "Reset this student"; renderStudent(); }
+  if (b.dataset.armed) { const st = cur(); st.words = {}; st.nextIdx = 0; st.acq = {}; delete st.hike; delete st.walk; save(); b.dataset.armed = ""; b.textContent = "Reset this student"; renderStudent(); }
   else { b.dataset.armed = 1; b.textContent = "Tap again to erase progress"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset this student"; }, 3000); }
 };
 // ====================================================================
@@ -1059,7 +1069,8 @@ function endSession(early) {
     li("Missed in warm-up, will be relearned:", S.reviewMissed) + li("Known words missed while practicing:", S.anchorMissed) +
     li("Set aside for next time:", S.aborted) +
     (st.nextIdx >= goalOf(st) ? "<li><b>Every word has been checked.</b></li>" : `<li>Next word to check: #${st.nextIdx + 1}</li>`);
-  renderZoom(st, S.startBoot);
+  if (S.lastAns && !st.walk) st.walk = { from: S.startBoot };   // waits for "Show Progress" on the student page
+  save();
   show("summary");
   celebrate(S, st);
   fanfare(pointsOf(st) - (S.startPts || 0), st);

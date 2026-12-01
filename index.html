@@ -79,7 +79,7 @@ textarea{width:100%;min-height:110px}
 .chip.g{background:#d7f0e0;color:#17653a}.chip.a{background:#fdeabd;color:#7a5200}.chip.r{background:#f9d6d6;color:#8f2323}.chip.n{background:#e3e9e6;color:#4a5a54}
 .grid{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 14px}
 .w{padding:3px 8px;border-radius:8px;font-size:.82rem;font-weight:700;background:var(--gray);color:#3c4a45}
-.w.known{background:var(--green);color:#fff}.w.learning{background:var(--amber);color:#2a1a00}.w.pending{background:var(--red);color:#fff}
+.w.known{background:var(--green);color:#fff}.w.known.practiced,.dot.practiced{outline:2.5px solid #0f3d22;outline-offset:1.5px;box-shadow:inset 0 0 0 1.5px #fff}.w.learning{background:var(--amber);color:#2a1a00}.w.pending{background:var(--red);color:#fff}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--soft);margin-bottom:8px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -116,7 +116,7 @@ textarea{width:100%;min-height:110px}
 .qr .url{font-size:.9rem;color:var(--soft);word-break:break-all}
 .mbox p{margin:6px 0 16px}
 #modalWord{white-space:nowrap}
-.snd{display:inline-block;border-bottom:7px solid var(--accent);margin:0 .03em;padding:0 0 .04em;line-height:1.05}
+.snd{display:inline-block;border-bottom:4px solid #b7c4cc;margin:0 .04em;padding:0 .02em;line-height:1.1;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.snd.lit{background:#ffe27a;border-bottom-color:#e0a800}
 .mbox .say{display:block;color:var(--soft);font-size:.85rem;margin:4px 0}
 .mbox .script{display:block;font-size:.95rem;line-height:1.4;margin:4px 0 8px}
 .sumlist{margin:0 0 10px;padding-left:0;list-style:none}
@@ -252,7 +252,8 @@ body.printing-cert #cert{display:flex!important}
   <div class="panel">
     <h2 id="wordsHead">All 300 words</h2>
     <div class="legend">
-      <span><i class="dot" style="background:var(--green)"></i>Known</span>
+      <span><i class="dot" style="background:var(--green)"></i>Known at the first check</span>
+      <span><i class="dot practiced" style="background:var(--green)"></i>Learned through practice (outlined)</span>
       <span><i class="dot" style="background:var(--amber)"></i>Learning</span>
       <span><i class="dot" style="background:var(--red)"></i>Missed, not yet learned</span>
       <span><i class="dot" style="background:var(--gray)"></i>Not checked</span>
@@ -697,7 +698,9 @@ function renderStudent() {
   $("wordsHead").textContent = `All ${goalOf(st)} words`;
   $("stuMsg").textContent = "";
   // Word list in blocks of 50. The block with the next word to check starts open.
-  const tile = (w, i) => `<span class="w ${st.words[w] ? st.words[w].s : ""}" title="#${i + 1}">${esc(w)}</span>`;
+  // A green word that was missed at the check, or slipped and was earned back, gets an outline. knownAt is set only when practice turns a word green.
+  const practiced = e => e && e.s === "known" && (e.first === "no" || e.knownAt != null);
+  const tile = (w, i) => `<span class="w ${st.words[w] ? st.words[w].s : ""}${practiced(st.words[w]) ? " practiced" : ""}" title="#${i + 1}">${esc(w)}</span>`;
   const goal = goalOf(st), openBlock = Math.min(Math.floor(st.nextIdx / 50), Math.ceil(goal / 50) - 1);
   let blocks = "";
   for (let b = 0; b * 50 < goal; b++) {
@@ -1013,7 +1016,7 @@ function renderSession() {
   $("modal").hidden = !m;
   if (m) {
     $("modalTitle").textContent = m.title || "";
-    $("modalWord").innerHTML = esc(m.word);
+    $("modalWord").innerHTML = sounds(m.word).map(p => `<span class="snd">${esc(p)}</span>`).join("");   // each sound underlined; a tap highlights it
     { const n = m.word.length, rem = n <= 3 ? 11 : n <= 5 ? 9 : n <= 7 ? 7 : n <= 9 ? 5.5 : 4.2;
       $("modalWord").style.fontSize = `min(${rem}rem, ${Math.max(6, Math.floor(66 / (n * 0.68)))}vw)`; }
     // Correction script the grown-up reads aloud
@@ -1022,6 +1025,7 @@ function renderSession() {
     $("modalBtn").textContent = m.run ? (m.again ? "Keep going" : "Start learning") : "Next";
   }
 }
+$("modalWord").onclick = e => { const p = e.target.closest(".snd"); if (p) p.classList.toggle("lit"); };
 $("modalBtn").onclick = () => {
   const S = session;
   if (S.teachQ && S.teachQ.length) { const w = S.teachQ.shift(); S.modal = { type: "teach", word: w, run: !S.teachQ.length, title: "Time to learn a missed word" }; return renderSession(); }

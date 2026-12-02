@@ -93,6 +93,20 @@ if om:
 else:
     m3 = re.search(r"const BOOK_SPOT = \{.*?\};", html, re.S)
     html = html[:m3.end()] + "\n" + newopen + html[m3.end():]
+# One extra small picture: the steaming bun at the bottom of Chapter 1's second text page
+bun = ""
+bf = os.path.join(root, "pictures", "ch01", "bun.png")
+if os.path.exists(bf):
+    bim = prep_spot(bf, "ch01/bun.png", long_side=500)
+    bb = io.BytesIO(); bim.save(bb, "JPEG", quality=82, optimize=True)
+    bun = "data:image/jpeg;base64," + base64.b64encode(bb.getvalue()).decode()
+newbun = "const BOOK_BUN = " + json.dumps(bun) + ";"
+bm = re.search(r"const BOOK_BUN = .*?;\n", html)
+if bm:
+    html = html[:bm.start()] + newbun + "\n" + html[bm.end():]
+else:
+    m4 = re.search(r"const BOOK_OPEN = \{.*?\};", html, re.S)
+    html = html[:m4.end()] + "\n" + newbun + html[m4.end():]
 print("spot pictures for chapters:", sorted(spots, key=int))
 open(path, "w", encoding="utf-8").write(html)
 print("updated chapters:", changed or "none")

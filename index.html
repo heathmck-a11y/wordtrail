@@ -188,6 +188,7 @@ body.printing-cert #cert{display:flex!important}
 .bkcn{font-family:"Fredoka","Andika",sans-serif;font-size:.8em;letter-spacing:.3em;text-transform:uppercase;color:var(--c2,#b07a2a);font-weight:600}
 .bkct{font-family:"Fredoka","Andika",sans-serif;font-size:2em;font-weight:700;line-height:1.1;color:var(--c1,#8a4b12)}
 .bkcenter .bkwords{font-size:.95em;line-height:1.8;max-width:90%}
+.bkend .bkwords{font-size:calc(6.5pt*var(--s));line-height:1.5;max-width:94%;margin:0 auto}.bkend-bot .bkt3{font-size:calc(6.5pt*var(--s))}
 .bkend{justify-content:space-between;padding-top:calc(.6in*var(--s))}
 .bkend-mid{width:100%;text-align:left;display:flex;flex-direction:column;gap:calc(.06in*var(--s))}
 .bkfr2{display:flex;flex-direction:column;gap:calc(.02in*var(--s))}
@@ -204,7 +205,9 @@ body.printing-cert #cert{display:flex!important}
 .bkq i{color:var(--c2,#b07a2a);font-size:.92em}
 .bkqn{font-size:.78em;font-style:italic;text-align:center;margin:-.2em 0 .25em;color:var(--c2,#b07a2a)}
 .bkline{border-bottom:1pt solid var(--c3,#d9a441);width:70%;height:calc(.3in*var(--s))}
-.bksheet2{width:calc(2*var(--pw));height:calc(var(--ph) - .03in);display:grid;grid-template-columns:1fr 1fr;break-after:page;page-break-after:always;overflow:hidden}.bksheet2:last-child{break-after:auto;page-break-after:auto}
+.bksheet2{position:relative;width:calc(2*var(--pw));height:calc(var(--ph) - .03in);display:grid;grid-template-columns:1fr 1fr;break-after:page;page-break-after:always;overflow:hidden}.bksheet2:last-child{break-after:auto;page-break-after:auto}
+.bkspn{position:absolute;left:50%;top:calc(.16in*var(--s));bottom:calc(.19in*var(--s));width:calc(.5in*var(--s));transform:translateX(-50%);background:var(--c2,#b07a2a);border-radius:calc(3pt*var(--s));box-shadow:inset 0 0 0 calc(1.5pt*var(--s)) var(--c4,#e8c883);z-index:5;display:flex;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bkspn span{flex:1;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;white-space:nowrap;color:#fff;font-family:"Fredoka","Andika",sans-serif;font-weight:600;font-size:calc(8.5pt*var(--s));letter-spacing:.12em}
 @media print{body.bkprint>*:not(#bkOut){display:none!important}body.bkprint #bkOut{display:block}body.bkprint{background:#fff!important}}
 .lmimg{display:block;width:100%;border-radius:10px;margin:4px 0 8px}.lmrecap{font-size:1.05rem;font-style:italic;margin:6px 0;color:var(--soft)}.lmend{text-align:right;font-weight:800;font-size:1.2rem;margin:8px 4px}.lmstory p{margin:0 0 .3em}.lmstory .role{color:#2b7bd6}
 @media print{@page{margin:.5in}.gcard,.gcdir{-webkit-print-color-adjust:exact;print-color-adjust:exact}.lmstory{border:0;border-bottom:1px dashed #999;border-radius:0;font-size:12.5pt;line-height:1.25;padding:3pt 0;margin:0;break-inside:avoid}.lmstory p{margin:0 0 .12em}#lmstories h1{font-size:22pt;margin:0}#lmstories .sub{margin:0 0 6pt;font-size:12pt}.lmstory h2{font-size:11pt;color:#555}.lmrecap{font-size:12pt;margin:2pt 0}.lmimg{max-height:0.8in;width:auto;max-width:100%;margin:2pt auto 4pt;border-radius:6pt}.lmend{font-size:12pt;margin:0}.noprint{display:none!important}body{background:#fff!important}.wrap{padding:0}.ctxout{border:0;font-size:22pt;padding:0}.ctxout .lw{color:inherit!important;font-weight:inherit!important}}
@@ -2292,11 +2295,13 @@ async function bookletBuild(k, st, scale, PW, PH) {
   const words = WORDS.slice((k - 1) * LANDMARK, k * LANDMARK).join(", ");
   const FRAMES = {
     1: { bank: ["ring", "Meg", "chip", "fog", "note", "bell"], f: ["This story is about Benny, Scout, and __.", "Meg gets lost in the __.", "The __ on the lodge is not ringing.", "Benny and Scout see a __ on a rock.", "Meg left a __ by the big pine.", "They hear a quiet __ in the fog."] },
-    2: { bank: ["toad", "note", "chips", "crow", "coat", "ding"], f: ["This story is about Benny, Scout, and __.", "They look for __ to find Meg.", "On a log, they find a red __.", "In the coat is a __ from Meg.", "They hear a little __, ding, ding.", "A __ has the gold bell.", "A __ says the crow went up the hill."] }
+    2: { bank: ["toad", "note", "chips", "crow", "coat", "ding"], f: ["This story is about Benny, Scout, and __.", "They look for __ to find Meg.", "On a log, they find a red __.", "In the coat is a __ from Meg.", "They hear a little __, ding, ding.", "A __ has the gold bell.", "A __ says the crow went up the hill."] },
+    3: { bank: ["Jet", "note", "bell", "nest", "Waterfall", "lodge"], f: ["This story is about Benny, Scout, and __.", "On the bench, they find a chip and a __.", "Jet took the __ from the lodge.", "Jet's little brother sleeps in a __.", "Jet says Meg ran to the __.", "Benny will take the bell to the __."] }
   };
   const QUESTIONS = {
     1: [["Who is in the story?", "Benny, Scout, Meg"], ["Where did Meg go?", "up the hill to the lodge"], ["Why is the bell important for the path and the lodge?", "it helps people find the way in the fog"], ["Why is it a problem that the bell is not ringing? Why do you think it is not ringing?", ""], ["Why is Meg leaving chips?", "so Benny and Scout can find her"]],
-    2: [["Who is in this part?", "Benny, Scout, Meg, a crow, a toad"], ["How do Benny and Scout know Meg went this way?", "chips, a coat, a note"], ["Why does Benny take the red coat?", "Meg is out in the cold"], ["Who has the bell? How do you know?", "the crow; the toad tells them"], ["Why do you think the crow has the bell?", ""]]
+    2: [["Who is in this part?", "Benny, Scout, Meg, a crow, a toad"], ["How do Benny and Scout know Meg went this way?", "chips, a coat, a note"], ["Why does Benny take the red coat?", "Meg is out in the cold"], ["Who has the bell? How do you know?", "the crow; the toad tells them"], ["Why do you think the crow has the bell?", ""]],
+    3: [["Who is in this part?", "Benny, Scout, Jet"], ["What did Meg's note say? How does it help Benny and Scout?", "follow the chips; it shows them the way"], ["Why did Jet take the bell?", "it was too loud for his little brother"], ["Do you think Jet made a good choice? Why or why not?", ""], ["Why will Benny take the bell to the lodge?", "so Meg can hear it in the fog and find the path"]]
   };
   const qList = QUESTIONS[k];
   const qHtml = qList ? `<div class="bkt2">Talk about it</div><div class="bkqn">For an adult and child to talk through.</div><ol class="bkq">${qList.map(q => `<li>${esc(q[0])}${q[1] ? ` <i>(${esc(q[1])})</i>` : ""}</li>`).join("")}</ol>` : "";
@@ -2368,7 +2373,7 @@ async function bookletBuild(k, st, scale, PW, PH) {
   for (let s = 1; s <= 4; s++) {
     const sheetTag = `<div class="bksh">sheet ${s} of 4</div>`;
     const front = [16 - 2 * (s - 1), 2 * s - 1], bk2 = [2 * s, 16 - 2 * s + 1];
-    html += `<div class="bksheet2">${front.map(i => withNum(i)).join("")}</div><div class="bksheet2">${bk2.map(i => withNum(i)).join("")}</div>`;
+    html += `<div class="bksheet2">${front.map(i => withNum(i)).join("")}${s === 1 ? `<div class="bkspn"><span>The Bell on the Trail: Part ${k}</span><span>The Bell on the Trail: Part ${k}</span></div>` : ""}</div><div class="bksheet2">${bk2.map(i => withNum(i)).join("")}</div>`;
   }
   return { html, fs };
 }
@@ -2380,7 +2385,7 @@ $("lmBook").onclick = async () => {
   const r = await bookletBuild(k, st, scale, PW, PH);
   if (!r) { $("lmWords").textContent = "The booklet text did not fit."; return; }
   $("lmWords").textContent = `Booklet text size: ${(r.fs * scale).toFixed(1)} point on ${big ? "11 x 17" : "Letter"} paper.`;
-  const BOOK_PAL = { 1: ["#8a4b12", "#b07a2a", "#d9a441", "#e8c883"], 2: ["#245c3a", "#3f8a58", "#4f9d68", "#a9d3b6"], 3: ["#24507f", "#3f7fb4", "#4f90c8", "#a9cbea"], 4: ["#6a2f6a", "#9a579a", "#aa6aaa", "#d8b4d8"], 5: ["#8a2a2a", "#b04848", "#c45a5a", "#e8abab"], 6: ["#3a3a74", "#5c5ca8", "#6e6ebc", "#b8b8e4"] };
+  const BOOK_PAL = { 1: ["#5c3517", "#7d4c26", "#a87650", "#dcc4a8"], 2: ["#245c3a", "#3f8a58", "#4f9d68", "#a9d3b6"], 3: ["#24507f", "#3f7fb4", "#4f90c8", "#a9cbea"], 4: ["#6a2f6a", "#9a579a", "#aa6aaa", "#d8b4d8"], 5: ["#8a2a2a", "#b04848", "#c45a5a", "#e8abab"], 6: ["#3a3a74", "#5c5ca8", "#6e6ebc", "#b8b8e4"] };
   const pal = BOOK_PAL[k] || BOOK_PAL[1];
   const bo = $("bkOut"); bo.style.setProperty("--s", scale); ["--c1", "--c2", "--c3", "--c4"].forEach((n, i) => bo.style.setProperty(n, pal[i])); bo.style.setProperty("--pw", PW + "in"); bo.style.setProperty("--ph", PH + "in"); bo.style.setProperty("--fs", r.fs * scale); bo.innerHTML = r.html;
   const stl = document.createElement("style"); stl.id = "bkStyle"; stl.textContent = big ? "@page{size:17in 11in;margin:0}" : "@page{size:11in 8.5in;margin:0}"; document.head.appendChild(stl);

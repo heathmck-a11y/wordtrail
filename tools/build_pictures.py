@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Embed pictures/chNN/cover.(png|jpg) into index.html as BOOK_IMG (up to 1400 px wide JPEG)."""
+import base64, glob, io, json, os, re, sys
+import numpy as np
+import cv2
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from spots import prep_spot
+
+MAXW = 1400
+
+def clean(im):
+    """Trim the cream paper margin and paint out the small generator sparkle in the lower right corner."""
+    a = np.array(im.convert("RGB")).astype(int)
+    h, w, _ = a.shape
+    paper = np.median(np.concatenate([a[:6, :6].reshape(-1, 3), a[-6:, -6:].reshape(-1, 3), a[:6, -6:].reshape(-1, 3), a[-6:, :6].reshape(-1, 3)]), axis=0)
+    diff = np.abs(a - paper).sum(axis=2) > 60
+    ys, xs = np.where(diff)
+    # Ignore thin outlines at the very edge: use rows and columns with real content.
+    rows = np.where(diff.mean(axis=1) > 0.5)[0]; cols = np.where(diff.mean(axis=0) > 0.5)[0]
+    if len(rows) and len(cols):
+        a = a[rows[0] + 12: rows[-1] - 12, cols[0] + 12: cols[-1] - 12]
+    h, w, _ = a.shape
+    # Sparkle: light, low-saturation pixels in the lower right corner box.
+    y0, x0 = int(h * 0.80), int(w * 0.88)
+    box = a[y0:, x0:]
+    mx, mn = box.max(axis=2), box.min(axis=2)
+    bright = box.mean(axis=2)
+    mask = ((mx - mn) < 38) & (bright > 150) & (bright < 232)
+    m = np.zeros((h, w), np.uint8); m[y0:, x0:] = mask.astype(np.uint8) * 255
+    m = cv2.dilate(m, np.ones((5, 5), np.uint8), iterations=2)
+    out = cv2.inpaint(a.astype(np.uint8), m, 6, cv2.INPAINT_TELEA) if m.any() else a.astype(np.uint8)
+    return Image.fromarray(out)
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+path = os.path.join(root, "index.html")
+html = open(path, encoding="utf-8").read()
+m = re.search(r"const BOOK_IMG = (\{.*?\});", html, re.S)
+imgs = json.loads(m.group(1)) if m else {}
+changed = []
+for n in range(1, 19):
+    found = [f for ext in ("png", "jpg", "jpeg") for f in glob.glob(os.path.join(root, "pictures", f"ch{n:02d}", f"cover.{ext}"))]
+    if not found:
+        continue
+    im = clean(Image.open(found[0]).convert("RGB"))
+    if im.width > MAXW:
+        im = im.resize((MAXW, round(im.height * MAXW / im.width)), Image.LANCZOS)
+    if os.environ.get("PREVIEW"): im.save(f"/tmp/cover_{n:02d}.png")
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=86, optimize=True)
+    imgs[str(n)] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    changed.append(n)
+new = "const BOOK_IMG = " + json.dumps(imgs) + ";"
+html = html[:m.start()] + new + html[m.end():] if m else html
+
+# Small pictures for the booklet pages: pictures/chNN/spot-1, spot-2, spot-3
+spots = {}
+for n in range(1, 19):
+    row = []
+    for i in (1, 2, 3):
+        found = [f for ext in ("png", "jpg", "jpeg") for f in glob.glob(os.path.join(root, "pictures", f"ch{n:02d}", f"spot-{i}.{ext}"))]
+        if not found:
+            row.append("")
+            continue
+        im = prep_spot(found[0], f"ch{n:02d}/{os.path.basename(found[0])}")
+        buf = io.BytesIO(); im.save(buf, "JPEG", quality=80, optimize=True)
+        row.append("data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode())
+    if any(row):
+        spots[str(n)] = row
+sm = re.search(r"const BOOK_SPOT = (\{.*?\});", html, re.S)
+newspots = "const BOOK_SPOT = " + json.dumps(spots) + ";"
+if sm:
+    html = html[:sm.start()] + newspots + html[sm.end():]
+else:
+    m2 = re.search(r"const BOOK_IMG = \{.*?\};", html, re.S)
+    html = html[:m2.end()] + "\n" + newspots + html[m2.end():]
+print("spot pictures for chapters:", sorted(spots, key=int))
+open(path, "w", encoding="utf-8").write(html)
+print("updated chapters:", changed or "none")

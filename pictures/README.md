@@ -7,7 +7,7 @@ One folder per chapter, numbered 01 to 18. Chapters 1 to 3 unlock at the first l
 Inside each chapter folder:
 
 - `cover.png` (or .jpg): the picture used on the booklet cover and on the printed story page. One per chapter.
-- `spot-1`, `spot-2`, `spot-3` (.png or .jpg): small pictures for pages 2, 3 and 4 of the booklet. Not used by the app yet.
+- `spot-1`, `spot-2`, `spot-3` (.png or .jpg): small pictures for the three text pages of each chapter in the booklet. The app trims them to white and uses them.
 - Anything else in the folder (for example `meg-lost.png`) is kept for reference and is ignored.
 
 ## Where to put new files

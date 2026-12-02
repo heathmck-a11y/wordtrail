@@ -10,6 +10,10 @@ cp = os.path.join(ROOT, "pictures", "crops.json")
 if os.path.exists(cp):
     CROPS = json.load(open(cp))
 
+# Full-bleed pictures that should get the soft edge fade instead of background trimming.
+FADE_ONLY = {'ch04/spot-2.png'}
+
+
 def prep_spot(path, key, long_side=900):
     im = Image.open(path).convert("RGB")
     if key in CROPS:
@@ -31,6 +35,17 @@ def prep_spot(path, key, long_side=900):
     # fill holes
     ff = mask.copy(); m2 = np.zeros((h + 2, w + 2), np.uint8); cv2.floodFill(ff, m2, (0, 0), 255)
     mask = mask | cv2.bitwise_not(ff)
+    if (mask > 0).mean() > 0.9 or key in FADE_ONLY:
+        # Full-bleed picture with no paper margin: fade the edges softly into the white page.
+        f = max(12, int(min(h, w) * 0.07))
+        yy = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
+        xx = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+        d = np.minimum(yy, xx).astype(np.float32)
+        al = np.clip(d / f, 0, 1); al = al * al * (3 - 2 * al)
+        out = (a * al[..., None] + 255 * (1 - al[..., None])).clip(0, 255).astype(np.uint8)
+        img = Image.fromarray(out)
+        s = long_side / max(img.size)
+        return img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS) if s < 1 else img
     ys, xs = np.where(mask > 0)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     soft = cv2.GaussianBlur(mask, (0, 0), 1.2).astype(np.float32)[..., None] / 255.0

@@ -38,6 +38,12 @@ html = open(path, encoding="utf-8").read()
 m = re.search(r"const BOOK_IMG = (\{.*?\});", html, re.S)
 imgs = json.loads(m.group(1)) if m else {}
 changed = []
+om = re.search(r"const BOOK_OPEN = (\{.*?\});", html, re.S)
+opens = {}
+try:
+    OPEN_CROPS = json.load(open(os.path.join(root, "pictures", "crops.json")))
+except Exception:
+    OPEN_CROPS = {}
 for n in range(1, 19):
     found = [f for ext in ("png", "jpg", "jpeg") for f in glob.glob(os.path.join(root, "pictures", f"ch{n:02d}", f"cover.{ext}"))]
     if not found:
@@ -49,6 +55,13 @@ for n in range(1, 19):
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=86, optimize=True)
     imgs[str(n)] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
     changed.append(n)
+    # Optional tighter crop for the booklet chapter opener, as fractions of the cleaned cover: crops.json "chNN/opener": [x0, y0, x1, y1]
+    oc = OPEN_CROPS.get(f"ch{n:02d}/opener")
+    if oc:
+        W, H = im.size
+        cr = im.crop((round(oc[0] * W), round(oc[1] * H), round(oc[2] * W), round(oc[3] * H)))
+        b2 = io.BytesIO(); cr.save(b2, "JPEG", quality=86, optimize=True)
+        opens[str(n)] = "data:image/jpeg;base64," + base64.b64encode(b2.getvalue()).decode()
 new = "const BOOK_IMG = " + json.dumps(imgs) + ";"
 html = html[:m.start()] + new + html[m.end():] if m else html
 
@@ -73,6 +86,13 @@ if sm:
 else:
     m2 = re.search(r"const BOOK_IMG = \{.*?\};", html, re.S)
     html = html[:m2.end()] + "\n" + newspots + html[m2.end():]
+newopen = "const BOOK_OPEN = " + json.dumps(opens) + ";"
+om = re.search(r"const BOOK_OPEN = (\{.*?\});", html, re.S)
+if om:
+    html = html[:om.start()] + newopen + html[om.end():]
+else:
+    m3 = re.search(r"const BOOK_SPOT = \{.*?\};", html, re.S)
+    html = html[:m3.end()] + "\n" + newopen + html[m3.end():]
 print("spot pictures for chapters:", sorted(spots, key=int))
 open(path, "w", encoding="utf-8").write(html)
 print("updated chapters:", changed or "none")

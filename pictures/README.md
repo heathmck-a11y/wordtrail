@@ -18,7 +18,7 @@ Drop anything you are not sure about into `_drop-new-files-here`. Say which chap
 
 ## Style
 
-Soft watercolor with a fine pencil line, pale luminous fog, warm earth tones, realistic children. Benny: dark messy hair, mustard sweater, olive-brown pants. Bark: shaggy brown terrier, thin red collar. Meg: brown hair, red knit cap with pom-pom, red wool coat, gray tights, dark rubber boots, small brown paper bag of chips.
+Soft watercolor with a fine pencil line, pale luminous fog, warm earth tones, realistic children. Benny: dark messy hair, mustard sweater, olive-brown pants. Scout: shaggy brown terrier, thin red collar. Meg: brown hair, red knit cap with pom-pom, red wool coat, gray tights, dark rubber boots, small brown paper bag of chips.
 
 ## Putting the pictures into the app
 

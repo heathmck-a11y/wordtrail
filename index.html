@@ -186,7 +186,7 @@ body.printing-cert #cert{display:flex!important}
 .bkt2{font-family:"Fredoka","Andika",sans-serif;font-size:1.25em;font-weight:600;color:var(--c2,#b07a2a)}
 .bkt3{font-size:1em}
 .hnote{font-family:"Patrick Hand","Comic Relief","Comic Sans MS",cursive;font-size:1.18em;line-height:1.1;color:#26354f;font-weight:400}.hnote b{font-weight:400;text-decoration:underline;text-decoration-thickness:.08em}
-.bktoc{width:82%;margin:calc(.12in*var(--s)) 0 0;display:flex;flex-direction:column;gap:calc(.07in*var(--s));text-align:left}.bktr{display:flex;align-items:baseline;gap:.4em;font-size:.82em;line-height:1.25}.bktn{font-family:"Fredoka","Andika",sans-serif;font-weight:600;color:var(--c2,#b07a2a);white-space:nowrap}.bktt{color:var(--c1,#8a4b12);font-weight:600}.bktl{flex:1;border-bottom:calc(1.2pt*var(--s)) dotted var(--c3,#d9a441);transform:translateY(-.2em);min-width:.3em}.bktp{font-family:"Fredoka","Andika",sans-serif;font-weight:600;color:var(--c2,#b07a2a)}
+.bktoc{width:90%;margin:calc(.16in*var(--s)) 0 0;display:flex;flex-direction:column;gap:calc(.11in*var(--s));text-align:left}.bktr{display:flex;align-items:baseline;gap:.4em;font-size:1.2em;line-height:1.25}.bktn{font-family:"Fredoka","Andika",sans-serif;font-weight:600;color:var(--c2,#b07a2a);white-space:nowrap}.bktt{color:var(--c1,#8a4b12);font-weight:600}.bktl{flex:1;border-bottom:calc(1.2pt*var(--s)) dotted var(--c3,#d9a441);transform:translateY(-.2em);min-width:.3em}.bktp{font-family:"Fredoka","Andika",sans-serif;font-weight:600;color:var(--c2,#b07a2a)}
 .bkcn{font-family:"Fredoka","Andika",sans-serif;font-size:.8em;letter-spacing:.3em;text-transform:uppercase;color:var(--c2,#b07a2a);font-weight:600}
 .bkct{font-family:"Fredoka","Andika",sans-serif;font-size:2em;font-weight:700;line-height:1.1;color:var(--c1,#8a4b12)}
 .bkcenter .bkwords{font-size:.95em;line-height:1.8;max-width:90%}
@@ -399,7 +399,7 @@ body.printing-cert #cert{display:flex!important}
     <select id="lmBlock" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff"></select>
     <button class="btn go" id="lmPrint">Print</button>
     <button class="btn go" id="lmBook" hidden>Print as a booklet</button>
-    <select id="bkPaper" hidden style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff"><option value="letter">Letter paper (half-page book)</option><option value="big">11 x 17 paper (Letter-size book)</option></select>
+    <input type="hidden" id="bkPaper" value="letter">
   </div>
   <div id="lmOut"></div>
   <p class="status noprint" id="lmWords"></p>
@@ -2294,7 +2294,7 @@ async function bookletBuild(k, st, scale, PW, PH) {
   const FLOR = '<div class="bkflor"><span></span><svg viewBox="0 0 24 24"><path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.6C16.4 5 18 7.4 18 10.5V15l2 2.5V19H4v-1.5L6 15v-4.5C6 7.4 7.6 5 10.5 4.1v-.6A1.5 1.5 0 0 1 12 2zm-2 18h4a2 2 0 0 1-4 0z"/></svg><span></span></div>';
   const TTL = '<div class="bkttl"><div class="bkthe">The</div><div class="bkbell">Bell</div><div class="bkon">on the Trail</div></div>';
   const cover = `<div class="bkp bkcenter"><div class="bkt0">A reading adventure</div>${FLOR}${TTL}${FLOR}<img src="${coverPic}" alt="" style="max-height:calc(3.5in*var(--s))"><div class="bkt2">Chapters ${n0} to ${n0 + 2}</div><div class="bkt3">A book for ${esc(st.name)}</div></div>`;
-  const title = `<div class="bkp bkcenter">${FLOR}${TTL}${FLOR}<div class="bkt2">Chapters ${n0} to ${n0 + 2}</div><div class="bktoc">${bd.c.map((x, i) => `<div class="bktr"><span class="bktn">Chapter ${n0 + i}</span><span class="bktt">${esc(x.t)}</span><span class="bktl"></span><span class="bktp">${3 + i * 4}</span></div>`).join("")}</div><div class="bkt3" style="margin-top:.3in">This book belongs to</div><div class="bkct" style="font-size:1.6em">${esc(st.name)}</div><div class="bkline"></div></div>`;
+  const title = `<div class="bkp bkcenter">${FLOR}${TTL}${FLOR}<div class="bkt2">Chapters ${n0} to ${n0 + 2}</div><div class="bktoc">${bd.c.map((x, i) => `<div class="bktr"><span class="bktn">Chapter ${n0 + i}</span><span class="bktt">${esc(x.t)}</span><span class="bktl"></span><span class="bktp">${3 + i * 4}</span></div>`).join("")}</div><div class="bkt3" style="margin-top:.3in;font-size:.8em">This book belongs to</div><div class="bkct" style="font-size:1.6em">${esc(st.name)}</div><div class="bkline"></div></div>`;
   const words = WORDS.slice((k - 1) * LANDMARK, k * LANDMARK).join(", ");
   const FRAMES = {
     1: { bank: ["ring", "Meg", "chip", "fog", "note", "bell"], f: ["This story is about Benny, Scout, and __.", "Meg gets lost in the __.", "The __ on the lodge is not ringing.", "Benny and Scout see a __ on a rock.", "Meg left a __ by the big pine.", "They hear a quiet __ in the fog."] },

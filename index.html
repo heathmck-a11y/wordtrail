@@ -816,7 +816,7 @@ function renderStudent() {
   const st = cur(); if (!st) return;
   const c = counts(st);
   $("stuName").textContent = st.name; $("nameForm").hidden = true;
-  $("stuChips").innerHTML = `<span class="chip g">${c.known} known</span><span class="chip a">${c.learning} practicing</span><span class="chip r">${c.pending} missed</span><span class="chip n">${c.unchecked} not checked</span><span class="chip a">${pointsOf(st)} of ${totalPts(st)} points</span><span class="chip n">${(st.pdates || []).length} ${(st.pdates || []).length === 1 ? "session" : "sessions"}</span>`;
+  $("stuChips").innerHTML = `<span class="chip g">${c.known} known</span><span class="chip a">${c.learning} practicing</span><span class="chip r">${c.pending} missed</span><span class="chip a">${pointsOf(st)} of ${totalPts(st)} points</span><span class="chip n">${(st.pdates || []).length} ${(st.pdates || []).length === 1 ? "session" : "sessions"}</span>`;
   $("lmBtn").hidden = !landmarksReached(st);
   const next = st.nextIdx < goalOf(st) ? `Next word to check: <b>#${st.nextIdx + 1}</b>` : "Every word has been checked.";
   const due = Object.keys(st.words).filter(k => st.words[k].s === "learning" && st.words[k].last !== today()).length;

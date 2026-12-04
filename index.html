@@ -698,6 +698,21 @@ function trailSamples() {
   out.push(P[P.length - 1]);
   return trailPath = { pts: out, N };
 }
+// Footprints: a trail of prints behind the boot, spaced PRINT_GAP apart along the path. A short move still shows at least PRINT_MIN of trail.
+const PRINT_GAP = 22, PRINT_MIN = 44;
+function trailXY(f) {
+  const { pts } = trailSamples(), x = Math.max(0, Math.min(1, f)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), t = x - i;
+  return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+}
+// Returns the prints for a move that ended at fraction b, as [{f, x, y}] ordered from oldest to newest.
+function printsFor(a, b) {
+  const { pts } = trailSamples(); let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const len = Math.max(PRINT_MIN, (b - a) * total), out = [];
+  for (let d = 0; d <= len + 0.1; d += PRINT_GAP) { const f = Math.max(0, b - d / total), [x, y] = trailXY(f); out.unshift({ f, x, y }); if (f === 0) break; }
+  return out;
+}
+const printSvg = (p, size) => `<text x="${p.x.toFixed(1)}" y="${(p.y + size * 0.37).toFixed(1)}" text-anchor="middle" font-size="${size}">👣</text>`;
 // The boot: points, plus one footstep for each finished session since the last landmark. The footsteps never change the score
 // and never carry the boot past a landmark that the points have not reached.
 const STEP_PTS = 6;   // how far one footstep moves the boot, in points of distance
@@ -715,10 +730,10 @@ function takeStep(st) {
 const WALK_MS = 3800, HOP_PX = 26, HOP_N = 7;   // how long the walk takes, how high each hop goes, and how many hops
 let walkRun = 0;
 // Moves the boot and the green walked path to f (0 to 1 along the trail).
-function placeBoot(f, hop, tilt) {
+function placeBoot(f, hop, tilt, sc) {
   const { pts } = trailSamples(), x = f * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), t = x - i;
   const q = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
-  $("hiker").setAttribute("transform", `translate(${q[0].toFixed(1)} ${(q[1] - (hop || 0)).toFixed(1)}) rotate(${(tilt || 0).toFixed(1)})`);
+  $("hiker").setAttribute("transform", `translate(${q[0].toFixed(1)} ${(q[1] - (hop || 0)).toFixed(1)}) rotate(${(tilt || 0).toFixed(1)}) scale(${sc || 1})`);
   $("walked").setAttribute("d", f > 0 ? "M" + [...pts.slice(0, i + 1), q].map(v => v[0].toFixed(1) + " " + v[1].toFixed(1)).join(" L") : "");
 }
 const bootFrac = (st, v) => Math.max(0, Math.min(1, v / wordPtsMax(st)));
@@ -727,17 +742,31 @@ const walkFrom = st => Math.max(0, Math.min(bootFrac(st, st.walk.from), bootFrac
 function playWalk() {
   const st = cur(); if (!st || !st.walk) return;
   const a = walkFrom(st), b = bootFrac(st, bootAt(st)), run = ++walkRun, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  delete st.walk; save(); $("walkBtn").hidden = true;
-  $("trailSvg").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  if (reduce) return placeBoot(b);
+  delete st.walk; st.lastWalk = { a, b }; save(); $("walkBtn").hidden = true;
+  const svg = $("trailSvg");
+  svg.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  const prints = printsFor(a, b), pg = $("prints");
+  if (reduce) { pg.innerHTML = prints.map(p => printSvg(p, 19)).join(""); return placeBoot(b); }
+  pg.innerHTML = prints.map(p => printSvg(p, 19)).join("");
+  const els = [...pg.children];
+  // Zoom in on exactly the stretch of trail that holds the footprints, then back out.
+  const f0 = prints[0].f, xs = [], ys = [];
+  for (let k = 0; k <= 24; k++) { const [x, y] = trailXY(f0 + (b - f0) * k / 24); xs.push(x); ys.push(y); }
+  const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+  const W = Math.min(800, Math.max(190, Math.max(bw + 120, (bh + 90) * 800 / 540))), H = W * 540 / 800;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const X0 = Math.max(0, Math.min(800 - W, cx - W / 2)), Y0 = Math.max(0, Math.min(540 - H, cy - H / 2));
+  const T1 = 700, T2 = T1 + WALK_MS, T3 = T2 + 1500, T4 = T3 + 800, ease = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
   let t0 = null;
   const frame = now => {
-    if (run !== walkRun) return;
+    if (run !== walkRun) { svg.setAttribute("viewBox", "0 0 800 540"); return; }
     if (t0 === null) t0 = now;
-    const t = Math.min(1, (now - t0) / WALK_MS), e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
-    const ph = t * Math.PI * HOP_N;
-    placeBoot(a + (b - a) * e, t < 1 ? Math.abs(Math.sin(ph)) * HOP_PX : 0, t < 1 ? Math.sin(ph * 2) * 9 : 0);   // high hops with a little wiggle
-    if (t < 1) requestAnimationFrame(frame);
+    const el = now - t0, z = el < T1 ? ease(el / T1) : el < T3 ? 1 : 1 - ease(Math.min(1, (el - T3) / (T4 - T3)));
+    svg.setAttribute("viewBox", `${(X0 * z).toFixed(1)} ${(Y0 * z).toFixed(1)} ${(800 + (W - 800) * z).toFixed(1)} ${(540 + (H - 540) * z).toFixed(1)}`);
+    const t = Math.max(0, Math.min(1, (el - T1) / WALK_MS)), e = ease(t), f = a + (b - a) * e, ph = t * Math.PI * HOP_N, k = (800 + (W - 800) * z) / 800;
+    placeBoot(f, t > 0 && t < 1 ? Math.abs(Math.sin(ph)) * HOP_PX * k : 0, t > 0 && t < 1 ? Math.sin(ph * 2) * 9 : 0, Math.max(0.35, k));   // the boot stays a sensible size while zoomed
+    prints.forEach((p, i) => { els[i].style.display = p.f <= f + 1e-6 || t >= 1 ? "" : "none"; });
+    if (el < T4) requestAnimationFrame(frame); else svg.setAttribute("viewBox", "0 0 800 540");
   };
   requestAnimationFrame(frame);
 }
@@ -757,6 +786,7 @@ function renderTrail(st) {
     <path d="${d(pts)}" fill="none" stroke="#f1e2c1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d(pts)}" fill="none" stroke="#c9b79c" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>`;
   g += `<path id="walked" d="" fill="none" stroke="#2f7d4f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+  g += `<g id="prints">${!st.walk && st.lastWalk ? printsFor(st.lastWalk.a, Math.min(st.lastWalk.b, bootFrac(st, bootAt(st)))).map(p => printSvg(p, 19)).join("") : ""}</g>`;
   g += `<g><circle cx="${TRAIL_PTS[0][0]}" cy="${TRAIL_PTS[0][1]}" r="14" fill="#2f7d4f" stroke="#2b2118" stroke-width="3"/><text x="${TRAIL_PTS[0][0]}" y="${TRAIL_PTS[0][1] + 36}" text-anchor="middle" font-size="15" font-weight="800" fill="#2b2118" stroke="#fff" stroke-width="4" paint-order="stroke">Start</text></g>`;
   lms.forEach((lm, i) => {
     const [x, y] = at((i + 1) / cnt), num = (i + 1) * LP, got = n >= (i === cnt - 1 ? goal : num), last = i === cnt - 1, r = last ? 27 : 21;

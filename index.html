@@ -359,7 +359,7 @@ body.printing-cert #cert{display:flex!important}
   <div class="panel"><ul class="sumlist" id="sumList"></ul></div>
   <div class="row">
     <button class="btn go" id="sumBack">Back to student</button>
-    <button class="btn" id="sumAgain">Keep going</button>
+    <button class="btn" id="sumAgain">Hike again!</button>
   </div>
 </section>
 
@@ -1193,6 +1193,7 @@ function endSession(early) {
     (st.nextIdx >= goalOf(st) ? "<li><b>Every word has been checked.</b></li>" : `<li>Next word to check: #${st.nextIdx + 1}</li>`);
   if (S.lastAns && !st.walk) st.walk = { from: S.startBoot };   // waits for "Show Progress" on the student page
   save();
+  $("sumBack").textContent = st.walk ? "👣 See progress" : "Back to student";   // with a walk waiting, the button goes straight to the trail
   show("summary");
   celebrate(S, st);
   fanfare(pointsOf(st) - (S.startPts || 0), st);
@@ -1211,7 +1212,7 @@ function fanfare(n, st) {
   if (!reduce) fanTimer = setInterval(() => { i++; $("fanN").textContent = "+" + Math.round(n * i / steps); if (i >= steps) { clearInterval(fanTimer); box.classList.add("pop"); } }, ms);
   if ($("celeb").hidden && !reduce) { try { confetti(); } catch (e) {} }
 }
-$("sumBack").onclick = () => { renderStudent(); show("student"); };
+$("sumBack").onclick = () => { renderStudent(); show("student"); const st = cur(); if (st && st.walk) setTimeout(playWalk, 250); };   // See progress: straight to the boot walk
 $("sumAgain").onclick = startSession;
 
 

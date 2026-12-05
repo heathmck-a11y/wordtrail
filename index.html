@@ -399,7 +399,7 @@ body.printing-cert #cert{display:flex!important}
   <p class="sub" id="lmFor"></p>
   <div class="lmctl noprint">
     <label for="lmVer">Version</label>
-    <select id="lmVer" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff;max-width:100%"><option value="" disabled>Choose one</option><option value="classroom">Classroom Sequence</option><option value="intervention">Intervention Sequence</option></select>
+    <select id="lmVer" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff;max-width:100%"><option value="classroom">Classroom Sequence</option><option value="intervention">Intervention Sequence</option></select>
     <label for="lmBlock">Story part</label>
     <select id="lmBlock" style="font:inherit;padding:8px 10px;border:3px solid var(--line);border-radius:12px;background:#fff;max-width:100%"></select>
     <label for="lmFmt">Print as</label>
@@ -2281,7 +2281,7 @@ const STORIES_READY = 3;
 // Landmarks reached so far (one per 25 words, which is 150 points each). Stories unlock one block per landmark.
 const landmarksReached = st => Math.floor(Math.min(pointsOf(st), totalPts(st)) / (LANDMARK * WORD_PTS));
 // Which story sequence to show. Remembered in this browser until it is changed.
-const storyVer = () => ["classroom", "intervention"].includes(state.storyVer) ? state.storyVer : "";
+const storyVer = () => state.storyVer === "intervention" ? "intervention" : "classroom";   // classroom unless intervention was chosen
 const isAlt = () => storyVer() === "classroom";   // the ALT_ story is the Classroom Sequence
 const bookOf = k => (isAlt() ? ALT_BOOK : BOOK)[k];
 const imgOf = n => (isAlt() && ALT_IMG[n]) || BOOK_IMG[n];

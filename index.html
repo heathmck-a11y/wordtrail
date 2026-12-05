@@ -2433,7 +2433,7 @@ async function bookletBuild(k, st, scale, PW, PH) {
         continue;
       }
       if (p === 1 && BOOK_EXTRA[ch.n + "-1"]) {
-        pages[pn] = `<div class="bkp"><div class="bkrh">${head}</div>${ch.sp[p] ? `<img class="bkspot" src="${ch.sp[p]}" alt="" style="max-height:${Math.max(120, Math.min(avail(i, p, cuts) - EXTRA_H * 96 * scale, 5.2 * 96 * scale))}px">` : ""}${ch.items.slice(cuts[p], cuts[p + 1]).join("")}<img class="bkspot" src="${BOOK_EXTRA[ch.n + "-1"]}" alt="" style="max-height:${EXTRA_H * 96 * scale}px;margin:auto 0 0 auto">` + `<div class="bkpg">${pn}</div></div>`;
+        pages[pn] = `<div class="bkp"><div class="bkrh">${head}</div>${ch.sp[p] ? `<img class="bkspot" src="${ch.sp[p]}" alt="" style="max-height:${Math.max(120, Math.min(avail(i, p, cuts) - EXTRA_H * 96 * scale, 5.2 * 96 * scale))}px">` : ""}${ch.items.slice(cuts[p], cuts[p + 1]).join("")}<img class="bkspot" src="${BOOK_EXTRA[ch.n + "-1"]}" alt="" style="flex:1 1 0;min-height:0;width:100%;max-height:${3.2 * 96 * scale}px;object-fit:contain;object-position:center bottom;margin:auto auto 0 auto">` + `<div class="bkpg">${pn}</div></div>`;
         continue;
       }
       if (p === 0 && ch.top && ch.sp[0]) {

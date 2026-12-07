@@ -72,8 +72,8 @@ textarea{width:100%;min-height:110px}
 .stu .name{flex-wrap:wrap}.stu .name:has(.badges){margin-bottom:6px}.stu .name .badges{margin-top:0;flex-wrap:nowrap}.stu .name .badges span{margin-bottom:0}
 .stu .mini{flex:0 0 auto;width:72px;height:10px;background:#d4e4dc;border-radius:99px;overflow:hidden}
 .stu .mini i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.walk{display:block;margin:4px auto 16px;background:#ffd23f;color:#2b2118;animation:glow 1.3s ease-in-out infinite alternate}.walk[hidden]{display:none}
-@keyframes glow{from{box-shadow:0 0 4px 1px #ffd23f}to{box-shadow:0 0 22px 10px #ffb300}}
+.walk{display:block;margin:8px auto 14px;background:#ffd23f;color:#2b2118;animation:blink .9s ease-in-out infinite}.walk[hidden]{display:none}
+@keyframes blink{0%,100%{background:#ffd23f;box-shadow:0 0 6px 2px #ffd23f;transform:scale(1)}50%{background:#ff8a00;box-shadow:0 0 26px 12px #ffb300;transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.walk{animation:none;box-shadow:0 0 18px 8px #ffb300}}
 .badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .badges span{cursor:pointer;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;line-height:1;background:#d9b98a;border:2px solid #d49a12;box-shadow:0 0 0 1px #fffaf0,0 0 0 2px #d49a12,0 2px 0 2px #9a6f0a;margin:0 3px 4px 2px;position:relative;animation:badgeGlow 2.6s ease-in-out infinite}
@@ -291,6 +291,7 @@ body.printing-cert #cert{display:flex!important}
     <button class="btn small" id="stuBack">Students</button>
     <button class="btn small warn" id="stuReset">Reset this student</button>
   </div>
+  <button class="btn big walk" id="walkBtn" hidden>🥾 Show Progress</button>
   <div class="row" style="gap:12px;margin:6px 0 2px"><h1 id="stuName" style="margin:0"></h1><button class="btn quiet" id="nameEdit">Edit name</button></div>
   <div class="row" id="nameForm" style="margin:8px 0" hidden>
     <input type="text" id="nameInput" maxlength="30" autocomplete="off" aria-label="Student name">
@@ -299,7 +300,6 @@ body.printing-cert #cert{display:flex!important}
   </div>
   <div class="chips" id="stuChips"></div>
   <div class="panel">
-    <button class="btn big walk" id="walkBtn" hidden>🥾 Show Progress</button>
     <div class="trailmap"><svg id="trailSvg" viewBox="0 0 800 540" role="img" aria-label="Winding trail with a landmark every 25 words"></svg></div>
     <div class="trailcap" id="trailCap"></div>
     <div id="nextInfo" style="margin:12px 0"></div>
@@ -756,24 +756,16 @@ function playWalk() {
   if (reduce) { pg.innerHTML = prints.map(p => printSvg(p, 19)).join(""); return placeBoot(b); }
   pg.innerHTML = prints.map(p => printSvg(p, 19)).join("");
   const els = [...pg.children];
-  // Zoom in on exactly the stretch of trail that holds the footprints, then back out.
-  const f0 = prints[0].f, xs = [], ys = [];
-  for (let k = 0; k <= 24; k++) { const [x, y] = trailXY(f0 + (b - f0) * k / 24); xs.push(x); ys.push(y); }
-  const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-  const W = Math.min(800, Math.max(190, Math.max(bw + 120, (bh + 90) * 800 / 540))), H = W * 540 / 800;
-  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-  const X0 = Math.max(0, Math.min(800 - W, cx - W / 2)), Y0 = Math.max(0, Math.min(540 - H, cy - H / 2));
-  const T1 = 700, T2 = T1 + WALK_MS, T3 = T2 + 1500, T4 = T3 + 800, ease = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+  // The map stays put (no zoom). The boot hops along the trail and the footprints appear behind it.
+  const T1 = 400, T2 = T1 + WALK_MS, ease = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
   let t0 = null;
   const frame = now => {
-    if (run !== walkRun) { svg.setAttribute("viewBox", "0 0 800 540"); return; }
+    if (run !== walkRun) return;
     if (t0 === null) t0 = now;
-    const el = now - t0, z = el < T1 ? ease(el / T1) : el < T3 ? 1 : 1 - ease(Math.min(1, (el - T3) / (T4 - T3)));
-    svg.setAttribute("viewBox", `${(X0 * z).toFixed(1)} ${(Y0 * z).toFixed(1)} ${(800 + (W - 800) * z).toFixed(1)} ${(540 + (H - 540) * z).toFixed(1)}`);
-    const t = Math.max(0, Math.min(1, (el - T1) / WALK_MS)), e = ease(t), f = a + (b - a) * e, ph = t * Math.PI * HOP_N, k = (800 + (W - 800) * z) / 800;
-    placeBoot(f, t > 0 && t < 1 ? Math.abs(Math.sin(ph)) * HOP_PX * k : 0, t > 0 && t < 1 ? Math.sin(ph * 2) * 9 : 0, Math.max(0.35, k));   // the boot stays a sensible size while zoomed
+    const el = now - t0, t = Math.max(0, Math.min(1, (el - T1) / WALK_MS)), e = ease(t), f = a + (b - a) * e, ph = t * Math.PI * HOP_N;
+    placeBoot(f, t > 0 && t < 1 ? Math.abs(Math.sin(ph)) * HOP_PX : 0, t > 0 && t < 1 ? Math.sin(ph * 2) * 9 : 0, 1);
     prints.forEach((p, i) => { els[i].style.display = p.f <= f + 1e-6 || t >= 1 ? "" : "none"; });
-    if (el < T4) requestAnimationFrame(frame); else svg.setAttribute("viewBox", "0 0 800 540");
+    if (el < T2 + 100) requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }

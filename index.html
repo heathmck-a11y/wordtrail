@@ -86,7 +86,9 @@ textarea{width:100%;min-height:110px}
 .stu .meta{color:var(--soft);font-size:.82rem;line-height:1.25}
 .stu .meta .sess{color:#2a6fb0;font-weight:600}
 .stu .btn{padding:3px 10px;font-size:.85rem;box-shadow:0 3px 0 var(--ink)}
+.stu .btn.quiet{box-shadow:none;border:0;background:none;padding:2px 6px;font-size:.8rem}
 .stu .grow{flex:1}
+.stu .storylinks{display:flex;flex-direction:column;align-items:flex-end}.stu .storylinks .btn.quiet{padding:1px 6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .chip{border-radius:999px;padding:5px 12px;font-weight:700;font-size:.9rem;border:2px solid transparent}
 .chip.g{background:#d7f0e0;color:#17653a}.chip.a{background:#fdeabd;color:#7a5200}.chip.r{background:#f9d6d6;color:#8f2323}.chip.n{background:#e3e9e6;color:#4a5a54}
@@ -633,10 +635,15 @@ function renderHome() {
     }
     if (st.rep) row.append(sentButton(st, renderHome));
     row.querySelectorAll(".badges span").forEach(b => { b.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(+b.dataset.lm); }; });   // a badge opens that landmark's stories
-    if (landmarksReached(st)) {   // stories for the latest landmark block, once the student has reached one
-      const sb = document.createElement("button"); sb.className = "btn small"; sb.textContent = "Print stories";
-      sb.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(Math.min(landmarksReached(st), STORIES_READY)); };
-      row.append(sb);
+    const storyParts = Math.min(landmarksReached(st), STORIES_READY);   // one link per released part of the book the student has reached
+    if (storyParts) {
+      const box = document.createElement("div"); box.className = "storylinks";
+      for (let k = 1; k <= storyParts; k++) {
+        const sb = document.createElement("button"); sb.className = "btn quiet"; sb.textContent = `Print Part ${k} stories`;
+        sb.onclick = e => { e.stopPropagation(); curId = st.id; showLmStories(k); };
+        box.append(sb);
+      }
+      row.append(box);
     }
     row.appendChild(del);
     row.onclick = () => { curId = st.id; renderStudent(); show("student"); };

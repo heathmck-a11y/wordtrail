@@ -78,13 +78,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 .pgghost .gw.rot{font-size:1.05rem;color:#e6ecd9}
 .pgghost.dim{opacity:.35;pointer-events:none}
 .pgghost.open{pointer-events:none;animation:pgpeek .35s ease-out}
-.pgghost.rotten{pointer-events:none;animation:pgcrumble 1.3s ease-in forwards}
+.pgghost.rotten{pointer-events:none;animation:pgshake .45s ease-in-out}
+.pgghost.rotten svg,.pgghost.rotten .gw{visibility:hidden}
+.pgshards{position:absolute;inset:0;pointer-events:none}
+.pgshard{position:absolute;background-repeat:no-repeat;animation:pgshard var(--t,1.3s) cubic-bezier(.3,.1,.6,1) forwards;animation-delay:var(--d,0s)}
 .pgghost.tofire{pointer-events:none;animation:pgtofire .9s ease-in forwards}
 .pgghost:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 @keyframes pgpeek{0%{transform:scale(1)}40%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
-@keyframes pgcrumble{0%{transform:none;opacity:1}18%{transform:translateX(-5px) rotate(-2deg)}30%{transform:translateX(5px) rotate(2deg)}45%{transform:translateY(4px) scale(1.04,.9);opacity:1}100%{transform:translateY(46px) scale(1.15,.1) rotate(3deg);opacity:0;filter:blur(3px)}}
+@keyframes pgshake{0%,100%{transform:none}20%{transform:translateX(-5px) rotate(-1.5deg)}40%{transform:translateX(5px) rotate(1.5deg)}60%{transform:translateX(-4px) rotate(-1deg)}80%{transform:translateX(3px)}}
+@keyframes pgshard{0%{transform:none;opacity:1}30%{transform:translate(calc(var(--dx)*.55),var(--up)) rotate(calc(var(--rot)*.4));opacity:1}100%{transform:translate(var(--dx),var(--fall)) rotate(var(--rot));opacity:0}}
 @keyframes pgtofire{0%{transform:none;opacity:1}100%{transform:translateY(-190px) scale(.3) rotate(-8deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pgghost.rotten,.pgghost.tofire{animation:none;opacity:0;transition:opacity .8s}.pgfire .slot.on,.pgfire.lit .flame,.pgghost.open{animation:none}}
+@media (prefers-reduced-motion:reduce){.pgghost.rotten,.pgghost.tofire{animation:none;opacity:0;transition:opacity .8s}.pgshard{animation:none;opacity:0}.pgfire .slot.on,.pgfire.lit .flame,.pgghost.open{animation:none}}
 .pgwin{text-align:center;margin-top:14px;padding:16px;border:3px solid #2f6b3a;border-radius:18px;background:#e8f6ee}
 .pgwin h2{margin:6px 0 4px;font-size:1.8rem}.pgburst{font-size:2.2rem;animation:pgpop .8s ease-out}
 @keyframes pgpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
@@ -336,12 +340,12 @@ body.printing-cert #cert{display:flex!important}
     <div id="nextInfo" style="margin:12px 0"></div>
     <div class="row">
       <button class="btn go big" id="startBtn">Start</button>
+      <span style="flex-basis:100%;height:0" aria-hidden="true"></span>   <!-- second line: reports and the practice game -->
+      <button class="btn big yellow" id="stuWeekBtn">Print Progress Report and Game Cards</button>
       <button class="btn" id="pgBtn">Play practice game</button>
       <button class="btn quiet" id="pgLink">Copy home game link</button>
-      <span style="flex-basis:100%;height:0" aria-hidden="true"></span>   <!-- yellow buttons go on the line below -->
-      <span class="status" id="pgLinkMsg" style="flex-basis:100%;margin:0"></span>
-      <button class="btn big yellow" id="stuWeekBtn">Print Progress Report and Game Cards</button>
       <button class="btn" id="certBtn" hidden>Print certificate</button>
+      <span class="status" id="pgLinkMsg" style="flex-basis:100%;margin:0"></span>
     </div>
     <div class="row" style="margin-top:14px;gap:6px">
       <button class="btn quiet" id="ctxBtn" hidden>Practice learned words in context</button>
@@ -389,6 +393,7 @@ body.printing-cert #cert{display:flex!important}
 <section id="summary" hidden>
   <h1>Session summary</h1>
   <p class="sub" id="sumWho"></p>
+  <button class="btn big walk" id="sumWalk" hidden>👣 Show Progress</button>
   <div class="fan" id="sumFan" hidden><div class="fanE" id="fanE">🎉🥾🎉</div><div class="fanN" id="fanN">+0</div><div class="fanT" id="fanT">points today!</div></div>
   <div class="panel"><ul class="sumlist" id="sumList"></ul></div>
   <div class="row">
@@ -427,6 +432,12 @@ body.printing-cert #cert{display:flex!important}
     <div class="row" style="justify-content:center"><button class="btn go big" id="pgAgain">Play again</button><button class="btn big" id="pgDone">All done</button></div>
   </div>
   <p class="status" id="pgNote"></p>
+  <div class="panel" id="pgLinkBox" style="margin-top:14px">
+    <b>Link for this student's family</b>
+    <p class="status" style="margin:2px 0 8px">Email it so they can play at home. It holds the words that are yellow right now.</p>
+    <div class="row" style="gap:8px"><input type="text" id="pgLinkText" readonly aria-label="Home game link" style="flex:1 1 220px;min-width:0"><button class="btn small" id="pgLinkCopy">Copy link</button></div>
+    <p class="status" id="pgLinkMsg2" style="margin:6px 0 0"></p>
+  </div>
 </div>
 </section>
 <!-- TEACHER INSIGHTS -->
@@ -950,11 +961,27 @@ function pgSpeak(w) { try { if (pgCanSpeak()) { const u = new SpeechSynthesisUtt
 const pgLogSvg = rot => rot
   ? `<svg viewBox="0 0 300 100" aria-hidden="true"><rect x="22" y="8" width="266" height="84" rx="14" fill="#6b5a3e" stroke="#3a2e1c" stroke-width="4"/><path d="M60 8l10 24 14-10 8 30M170 92l-6-26 18 4 4-26M240 8l-8 22 16 6" fill="none" stroke="#2e2415" stroke-width="3.5" stroke-linecap="round"/><circle cx="120" cy="30" r="9" fill="#2e2415"/><circle cx="205" cy="68" r="7" fill="#2e2415"/><ellipse cx="90" cy="82" rx="30" ry="7" fill="#6f8f4e" opacity=".85"/><ellipse cx="26" cy="50" rx="20" ry="42" fill="#8a7a58" stroke="#3a2e1c" stroke-width="4"/><ellipse cx="26" cy="50" rx="9" ry="22" fill="#2e2415"/></svg>`
   : `<svg viewBox="0 0 300 100" aria-hidden="true"><rect x="22" y="8" width="266" height="84" rx="14" fill="#8a5a2f" stroke="#4e2f14" stroke-width="4"/><path d="M40 26h230M48 48h214M40 70h228" stroke="#a87442" stroke-width="3" stroke-linecap="round" opacity=".7"/><ellipse cx="26" cy="50" rx="20" ry="42" fill="#d9b27a" stroke="#4e2f14" stroke-width="4"/><ellipse cx="26" cy="50" rx="12" ry="28" fill="none" stroke="#a87442" stroke-width="3"/><ellipse cx="26" cy="50" rx="5" ry="12" fill="none" stroke="#a87442" stroke-width="3"/></svg>`;
+// A rotten log breaks into jagged pieces that fly out and fall. Each piece is a slice of the log picture with a rough-cut outline.
+function pgShatter(btn) {
+  const url = "data:image/svg+xml;utf8," + encodeURIComponent(pgLogSvg(true).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+  const C = 7, R = 3, box = document.createElement("div"); box.className = "pgshards";
+  const j = (v, a) => Math.max(0, Math.min(100, v + (Math.random() - 0.5) * a));
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const d = document.createElement("div"); d.className = "pgshard";
+    const cx = (c + 0.5) / C - 0.5, rnd = Math.random;
+    d.style.cssText = `left:${c / C * 100}%;top:${r / R * 100}%;width:${100 / C + 0.4}%;height:${100 / R + 0.4}%;background-image:url("${url}");background-size:${C * 100}% ${R * 100}%;background-position:${c / (C - 1) * 100}% ${r / (R - 1) * 100}%;` +
+      `clip-path:polygon(${j(0, 40)}% ${j(0, 40)}%,${j(100, 40)}% ${j(0, 40)}%,${j(100, 40)}% ${j(100, 40)}%,${j(50, 30)}% ${j(100, 20)}%,${j(0, 40)}% ${j(100, 40)}%);` +
+      `--dx:${Math.round(cx * 260 + (rnd() - 0.5) * 90)}px;--up:${-Math.round(20 + rnd() * 50)}px;--fall:${Math.round(60 + rnd() * 90)}px;--rot:${Math.round((rnd() - 0.5) * 520)}deg;--d:${(rnd() * 0.12).toFixed(2)}s;--t:${(1 + rnd() * 0.5).toFixed(2)}s`;
+    box.append(d);
+  }
+  btn.append(box);
+}
 function pgStart() {
   const st = cur(); if (!st) return;
   const words = Object.keys(st.words).filter(w => st.words[w].s === "learning");
   $("pgTitle").textContent = "Build a Campfire";
   $("pgWin").hidden = true; $("pgReadRow").hidden = true; $("pgGhosts").innerHTML = ""; $("pgFire").innerHTML = ""; $("pgMsg").textContent = "";
+  if (HOME_HASH === undefined) { $("pgLinkText").value = words.length ? pgHomeUrl(st) : ""; $("pgLinkMsg2").textContent = words.length ? "" : "No practice words right now, so there is no link yet."; }
   if (!words.length) {
     pg = null; $("pgMsg").textContent = "No practice words right now. Check more words on the trail first."; $("pgNote").textContent = ""; return;
   }
@@ -989,7 +1016,7 @@ function pgTap(btn) {
   btn.classList.add("open");
   if (card.w === null) {                       // rotten: it falls apart and nothing is added
     pg.busy = true; btn.innerHTML = pgLogSvg(true) + `<span class="gw rot">Rotten!</span>`; $("pgMsg").textContent = "Oh no, a rotten log! It fell apart.";
-    setTimeout(() => btn.classList.add("rotten"), 500);
+    setTimeout(() => { btn.classList.add("rotten"); pgShatter(btn); }, 500);
     setTimeout(() => pgPile(), 2000);
   } else {                                     // a word: the child reads it
     pg.open = { card, btn }; btn.innerHTML = pgLogSvg(false) + `<span class="gw" style="font-size:${card.w.length <= 4 ? 2.3 : card.w.length <= 6 ? 2 : 1.6}rem">${esc(card.w)}</span>`;
@@ -1328,7 +1355,7 @@ function endSession(early) {
     (st.nextIdx >= goalOf(st) ? "<li><b>Every word has been checked.</b></li>" : `<li>Next word to check: #${st.nextIdx + 1}</li>`);
   if (S.lastAns && !st.walk) st.walk = { from: S.startBoot };   // waits for "Show Progress" on the student page
   save();
-  $("sumBack").textContent = st.walk ? "👣 See progress" : "Back to student";   // with a walk waiting, the button goes straight to the trail
+  $("sumBack").textContent = st.walk ? "👣 Show Progress" : "Back to student"; $("sumWalk").hidden = !st.walk;   // with a walk waiting, the button goes straight to the trail
   show("summary");
   celebrate(S, st);
   fanfare(pointsOf(st) - (S.startPts || 0), st);
@@ -1348,6 +1375,7 @@ function fanfare(n, st) {
   if ($("celeb").hidden && !reduce) { try { confetti(); } catch (e) {} }
 }
 $("sumBack").onclick = () => { renderStudent(); show("student"); const st = cur(); if (st && st.walk) setTimeout(playWalk, 250); };   // See progress: straight to the boot walk
+$("sumWalk").onclick = $("sumBack").onclick;
 $("sumAgain").onclick = startSession;
 
 
@@ -2708,15 +2736,17 @@ $("qrUrl").textContent = SHARE_URL;
 
 // Home game link: the student's current yellow words go in the link (no name, nothing else), so a family can open Build a Campfire on their own device. The link is a snapshot of the words when it was copied.
 const pgHomeUrl = st => SHARE_URL + "#play=" + Object.keys(st.words).filter(w => st.words[w].s === "learning").map(encodeURIComponent).join(",");
-$("pgLink").onclick = () => {
+function pgCopyLink(msg) {
   const st = cur(); if (!st) return;
-  const msg = $("pgLinkMsg");
   if (!Object.keys(st.words).some(w => st.words[w].s === "learning")) { msg.textContent = "No practice words right now, so there is no link yet."; return; }
   const url = pgHomeUrl(st);
-  const done = () => { msg.textContent = "Link copied. Paste it into an email. It holds the words that are yellow right now."; };
+  const done = () => { msg.textContent = "Link copied. Paste it into an email."; };
   const fallback = () => { const t = document.createElement("textarea"); t.value = url; document.body.append(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { msg.textContent = url; } t.remove(); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
-};
+}
+$("pgLink").onclick = () => pgCopyLink($("pgLinkMsg"));
+$("pgLinkCopy").onclick = () => pgCopyLink($("pgLinkMsg2"));
+$("pgLinkText").onfocus = () => $("pgLinkText").select();
 // Opening a home game link: only the game shows. Nothing is saved on this device and no student list is loaded.
 const HOME_HASH = (location.hash.match(/^#play=(.*)$/) || [])[1];
 if (HOME_HASH !== undefined) {
@@ -2725,7 +2755,7 @@ if (HOME_HASH !== undefined) {
   save = () => {};
   const w = {}; list.forEach(x => { w[x] = { s: "learning" }; });
   state = { students: [{ id: "home", name: "", words: w }], listV: 2 }; curId = "home";
-  $("pgBack").hidden = true; $("pgDone").hidden = true;
+  $("pgBack").hidden = true; $("pgDone").hidden = true; $("pgLinkBox").hidden = true;
   pgStart(); show("pgame");
   $("pgNote").textContent = list.length ? "Just for practice." : "";
   if (!list.length) $("pgMsg").textContent = "This link has no words in it. Ask your child's teacher for a new link.";

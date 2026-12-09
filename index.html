@@ -104,6 +104,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 .rcboot{position:absolute;top:-4px;height:30px;width:auto;transform:translateX(-50%);transition:left .35s}
 .rcflag{position:absolute;top:2px;font-size:1.2rem;transform:translateX(-20%)}
 .rcword{display:flex;align-items:center;justify-content:center;min-height:190px;max-width:520px;margin:10px auto;font-size:4.2rem;font-weight:700;background:#fffaf0;border:3px solid #7a4b24;border-radius:18px;text-align:center;padding:0 10px}
+.rcrec{display:inline-flex;align-items:center;gap:8px;margin:-4px 0 10px;padding:4px 6px 4px 12px;border:2px solid #c9a574;border-radius:999px;background:linear-gradient(#fff8e1,#ffe9a8);color:#5b3517;font-weight:700;font-size:1.05rem}
+.rcrec[hidden]{display:none}
+.rcrec b{min-width:30px;padding:1px 10px;border-radius:999px;background:#7a4b24;color:#fff;text-align:center;font-size:1.1rem}
 .rcbtns .btn{padding:6px 18px;font-size:1rem;min-height:0}
 .rcword.msg{font-size:1.4rem!important;font-weight:600}
 .pmgames{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:12px auto}
@@ -509,7 +512,7 @@ body.printing-cert #cert{display:flex!important}
 <div class="wrap" style="padding-top:0">
   <div class="top"><button class="btn small" id="rcBack">Back</button></div>
   <h1 id="rcTitle">Race the Sunset</h1>
-  <p id="rcRecord" style="margin:-6px 0 8px;font-size:1rem;color:var(--muted,#5d6a74)"></p>
+  <p id="rcRecord" class="rcrec"></p>
   <p class="sub" id="rcSubP">A grown-up plays along. Read the words out loud before the sun sets. Each word read right is one step on the trail. You get 3 timings of 30 seconds with the same words. Each round gets its own track, so you can see which one is longest!</p>
   <div class="rcsky" id="rcSky"><div class="rcsun"></div><div class="rchills"><svg viewBox="0 0 520 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44Q90 8 180 40T350 34T520 26V70H0z" fill="#6f9d58"/><path d="M0 58Q110 30 230 54T520 46V70H0z" fill="#527f43"/></svg></div></div>
   <div class="rctrail" id="rcTrail"></div>
@@ -4690,7 +4693,8 @@ function rcSky(t) { $("rcSky").style.setProperty("--t", Math.max(0, Math.min(1, 
 function rcRecordShow() {
   const st = cur(), el = $("rcRecord");
   if (!st || !rc || HOME_HASH !== undefined) { el.hidden = true; return; }
-  el.hidden = false; el.textContent = `${st.name ? st.name + "'s record" : "Record"}: ${(st.race && st.race[rc.mode]) || 0}`;
+  el.hidden = false; el.textContent = `🏆 ${st.name ? st.name + "'s record" : "Record"}`;
+  const num = document.createElement("b"); num.textContent = (st.race && st.race[rc.mode]) || 0; el.append(num);
 }
 function rcReady() {
   rcRecordShow();

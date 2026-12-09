@@ -2254,24 +2254,22 @@ function weekCanvas(st) {
   // Three numbers
   // The first box counts every time since the start. The other two count only this report's dates. Each box says which.
   const span = w.from === w.to ? fmtDay(w.from) : `${fmtDay(w.from)}-${fmtDay(w.to)}`;
-  const stats = [["Times on the trail", String(w.times), "lifetime trips", true], ["Points earned", w.ptsKnown ? String(w.pts) : "–", span, false], ["Words learned", String(w.learned.length), span, false]];
-  const bw = (W - 2 * M - 2 * 30) / 3;
+  const stats = [["Times on the trail", String(w.times), "lifetime trips", true], ["Days practiced", String(w.days), span, false], ["Words learned", String(w.learned.length), span, false], ["Words known", `${w.known}/${goalOf(st)}`, "lifetime words", true]];
+  const bw = (W - 2 * M - 3 * 22) / 4;
   stats.forEach((s, i) => {
-    const x = M + i * (bw + 30), y = 235;
+    const x = M + i * (bw + 22), y = 235;
     g.fillStyle = s[3] ? "#e8eef3" : "#f6f1e6"; g.strokeStyle = s[3] ? "#aebdca" : "#cfc6b0"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, bw, 152, 22); g.fill(); g.stroke();
-    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 70px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 72);
-    g.font = `500 27px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 108);
-    g.font = `700 23px ${GC_FONT}`; g.fillStyle = s[3] ? "#3d5568" : "#8a6a1f"; g.fillText(s[3] ? s[2].toUpperCase() : s[2], x + bw / 2, y + 138);
+    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 60px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 70);
+    g.font = `500 25px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 108);
+    g.font = `700 21px ${GC_FONT}`; g.fillStyle = s[3] ? "#3d5568" : "#8a6a1f"; g.fillText(s[3] ? s[2].toUpperCase() : s[2], x + bw / 2, y + 138);
   });
   g.textAlign = "left";
   // The trail, with the boot where the student is and the total points under it
   const goal = goalOf(st), TK = 0.86, TW = 800 * TK, TH = 540 * TK; let y = 412;
   trailPicture(g, st, (W - TW) / 2, y, TK);
-  y += TH + 44;
-  g.fillStyle = "#2b2118"; g.font = `700 34px ${GC_FONT}`; g.textAlign = "center"; g.fillText(`Words known so far: ${w.known} of ${goal}`, W / 2, y); g.textAlign = "left";
-  y += 82;
+  y += TH + 70;
   // Word bubbles shrink as the list grows, so a long stretch still fits on one page. bottom is the lowest the rows may reach.
-  const chips = (list, fill, ink, maxN, bottom) => {
+  const chips = (list, fill, ink, maxN, bottom, hiText) => {
     const place = (words, size) => {
       const k = size / 38; g.font = `700 ${size}px ${GC_FONT}`; let x = M, dy = 0;
       const at = words.map(t => { const cw = g.measureText(t).width + 40 * k; if (x + cw > W - M) { x = M; dy += 68 * k; } const p = { t, x, dy, cw }; x += cw + 14 * k; return p; });
@@ -2282,7 +2280,7 @@ function weekCanvas(st) {
     const words = () => n < list.length ? [...list.slice(0, n), `+${list.length - n} more`] : list;
     for (const size of [38, 32, 27, 24]) { r = place(words(), size); if (fits(r)) break; }
     while (!fits(r) && n > 1) { n--; r = place(words(), 24); }
-    r.at.forEach(p => { g.fillStyle = fill; g.beginPath(); g.roundRect(p.x, y + p.dy - 40 * r.k, p.cw, 58 * r.k, 29 * r.k); g.fill(); g.fillStyle = ink; g.fillText(p.t, p.x + 20 * r.k, y + p.dy); });
+    r.at.forEach(p => { const hi = p.t === hiText; g.fillStyle = hi ? "#f2b632" : fill; g.beginPath(); g.roundRect(p.x, y + p.dy - 40 * r.k, p.cw, 58 * r.k, 29 * r.k); g.fill(); if (hi) { g.strokeStyle = "#7a5200"; g.lineWidth = 3; g.stroke(); } g.fillStyle = hi ? "#3d2900" : ink; g.fillText(p.t, p.x + 20 * r.k, y + p.dy); });
     y += r.dy + 70;
   };
   const since = w.first ? "so far" : "since the last report";
@@ -2290,7 +2288,11 @@ function weekCanvas(st) {
   if (w.learned.length) chips(w.learned, "#d7f0e0", "#17653a", Infinity, 1120);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(w.ptsKnown ? `No new words finished ${since}.` : "New words will be listed from now on.", M, y); y += 70; }
   y += 30; g.fillStyle = "#2b2118"; g.font = `700 40px ${GC_FONT}`; g.fillText("Words we are still practicing", M, y); y += 62;
-  if (w.practicing.length) chips(w.practicing, "#fdeabd", "#7a5200", 10, y + 8);
+  // The trickiest word is the practicing word with the most all-time misses (at least 1). A tie goes to the one with more slow reads, then the earlier word in the list.
+  const tricky = w.practicing.filter(x => (st.words[x].miss || 0) > 0).sort((a, b) => (st.words[b].miss || 0) - (st.words[a].miss || 0) || (st.words[b].slow || 0) - (st.words[a].slow || 0))[0];
+  if (tricky) { g.font = `500 30px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText("★ is the trickiest word right now. Try it at home!", M, y - 18); y += 34; }
+  const hiText = tricky ? "★ " + tricky : "";
+  if (w.practicing.length) chips(tricky ? [hiText, ...w.practicing.filter(x => x !== tricky)] : w.practicing, "#fdeabd", "#7a5200", 10, y + 8, hiText);
   else { g.font = `500 34px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText("None right now.", M, y); y += 70; }
   y += 20; g.fillStyle = "#5b5144"; g.font = `500 32px ${GC_FONT}`; g.fillText("At home, ask your child to read these words out loud.", M, y); y += 70;
   // Teacher note

@@ -103,7 +103,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 .rcflag{position:absolute;top:2px;font-size:1.5rem;transform:translateX(-20%)}
 .rcword{display:flex;align-items:center;justify-content:center;min-height:190px;max-width:520px;margin:10px auto;font-size:4.2rem;font-weight:700;background:#fffaf0;border:3px solid #7a4b24;border-radius:18px;text-align:center;padding:0 10px}
 .rcbtns .btn{padding:6px 18px;font-size:1rem;min-height:0}
-.rcword.msg{font-size:1.4rem;font-weight:600}
+.rcstage{display:flex;justify-content:center;gap:8px;max-width:520px;margin:10px auto 0}.rcstage span{padding:4px 12px;border-radius:999px;border:2px solid #c9b48f;color:#8a7a5c;font-size:.95rem;background:#fffaf0}.rcstage span.on{background:#7a4b24;border-color:#7a4b24;color:#fff;font-weight:700}.rcstage span.done{background:#cfe6c4;border-color:#8bb878;color:#3f6b2f}
+.rcword.spell{letter-spacing:.38em;padding-left:.38em}
+.rcword.msg{font-size:1.4rem!important;font-weight:600}
 .pmgames{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:12px auto}
 .pmgame{min-height:104px;display:flex;align-items:center;gap:14px;text-align:left;font:inherit;color:inherit;background:#fffaf0;border:3px solid #7a4b24;border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 #7a4b24;cursor:pointer}
 .pmgame .pmi{font-size:2.6rem;line-height:1;display:flex;align-items:center;justify-content:center;width:56px;height:56px;flex:none}.pmsvg{width:56px;height:56px;display:block}.pmgame b{font-size:1.25rem}
@@ -488,7 +490,8 @@ body.printing-cert #cert{display:flex!important}
   <p class="sub" id="pmSub">A grown-up plays along. This game uses the practice words and counts toward nothing on the trail.</p>
   <div class="pmgames">
     <button class="pmgame" id="pmCamp"><span class="pmi">🔥</span><span><b>Build a Campfire</b><br>Tap a log and read the word out loud. Watch out for rotten logs!</span></button>
-    <button class="pmgame" id="pmRace"><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#f6b46a"/><circle cx="32" cy="34" r="14" fill="#ffd23f"/><path d="M0 46Q16 34 32 44T64 40V64H0z" fill="#5f8f4a"/><path d="M0 54Q20 46 38 54T64 50V64H0z" fill="#4a7a3a"/></svg></span><span><b>Race the Sunset</b><br>Read as many words as you can before the sun sets. Play 3 times and walk farther each time!</span></button>
+    <button class="pmgame" id="pmRace"><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#f6b46a"/><circle cx="32" cy="34" r="14" fill="#ffd23f"/><path d="M0 46Q16 34 32 44T64 40V64H0z" fill="#5f8f4a"/><path d="M0 54Q20 46 38 54T64 50V64H0z" fill="#4a7a3a"/></svg></span><span><b>Race the Sunset</b><br>Read as many words as you can before the sun sets. Three 20 second timings. Walk farther each time!</span></button>
+    <button class="pmgame" id="pmRaceB"><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#e9a07a"/><circle cx="32" cy="34" r="14" fill="#ffd23f"/><path d="M0 46Q16 34 32 44T64 40V64H0z" fill="#5f8f4a"/><path d="M0 54Q20 46 38 54T64 50V64H0z" fill="#4a7a3a"/><text x="32" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#7a4b24" font-family="sans-serif">B</text></svg></span><span><b>Race the Sunset B</b><br>Read the word, spell it out loud, then read it again. Each finished word is a step on the trail.</span></button>
     <button class="pmgame" id="pmWord"><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#8fc277"/><path d="M22 0h20c-4 12 4 20-1 32s3 20-2 32H21c5-12-3-20 2-32S18 12 22 0z" fill="#7cc4ec"/><path d="M27 6c3 3-2 6 1 9M36 40c3 3-2 6 1 9M25 46c2 2-1 4 1 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/><g stroke="#4e2f14" stroke-width="2"><rect x="6" y="14" width="52" height="9" rx="4.5" fill="#8a5a2f"/><rect x="6" y="25" width="52" height="9" rx="4.5" fill="#9b6a3a"/><rect x="6" y="36" width="52" height="9" rx="4.5" fill="#8a5a2f"/></g><g fill="#d9b27a" stroke="#4e2f14" stroke-width="1.6"><circle cx="10.5" cy="18.5" r="3"/><circle cx="53.5" cy="18.5" r="3"/><circle cx="10.5" cy="29.5" r="3"/><circle cx="53.5" cy="29.5" r="3"/><circle cx="10.5" cy="40.5" r="3"/><circle cx="53.5" cy="40.5" r="3"/></g><g fill="#2f6b3a"><path d="M8 52l5-10 5 10z"/><path d="M48 54l5-10 5 10z"/></g></svg></span><span><b>Build a Bridge</b><br>Listen to the word and drag the letters onto the log to spell it.</span></button>
   </div>
   <p class="status" id="pmNote"></p>
@@ -505,13 +508,14 @@ body.printing-cert #cert{display:flex!important}
 <section id="pgrace" hidden>
 <div class="wrap" style="padding-top:0">
   <div class="top"><button class="btn small" id="rcBack">Back</button></div>
-  <h1>Race the Sunset</h1>
-  <p class="sub" id="rcSubP">A grown-up plays along. Read the words out loud before the sun sets. Each word read right is one step on the trail. You play 3 times with the same words. Try to walk farther each time!</p>
+  <h1 id="rcTitle">Race the Sunset</h1>
+  <p class="sub" id="rcSubP">A grown-up plays along. Read the words out loud before the sun sets. Each word read right is one step on the trail. You get 3 timings of 20 seconds with the same words. Try to walk farther each time!</p>
   <div class="rcsky" id="rcSky"><div class="rcsun"></div><div class="rchills"><svg viewBox="0 0 520 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44Q90 8 180 40T350 34T520 26V70H0z" fill="#6f9d58"/><path d="M0 58Q110 30 230 54T520 46V70H0z" fill="#527f43"/></svg></div></div>
   <div class="rctrail" id="rcTrail"></div>
   <p class="pgh" id="rcRound"></p>
+  <div class="rcstage" id="rcStage" hidden></div>
   <div class="rcword" id="rcWord"></div>
-  <div id="rcPlay" hidden><p class="pgh" style="font-size:1rem;color:var(--muted,#5d6a74)">Grown-up: tap Got it when the word is read right. Skip moves on to the next word.</p><div class="row pgbtns rcbtns"><button class="btn go" id="rcGot">Got it</button><button class="btn" id="rcSkip">Skip</button></div><div class="row pgbtns" style="margin-top:6px"><button class="btn small" id="rcPause">Pause</button></div></div>
+  <div id="rcPlay" hidden><p class="pgh" style="font-size:1rem;color:var(--muted,#5d6a74)"><span id="rcHint">Grown-up: tap Got it when the word is read right. Skip moves on to the next word.</span></p><div class="row pgbtns rcbtns"><button class="btn go" id="rcGot">Got it</button><button class="btn" id="rcSkip">Skip</button></div><div class="row pgbtns" style="margin-top:6px"><button class="btn small" id="rcPause">Pause</button></div></div>
   <div class="row pgbtns" id="rcReady"><button class="btn go big" id="rcGo">Start</button></div>
   <div class="pgwin" id="rcEnd" hidden>
     <div class="pgburst" aria-hidden="true">🌅 👣 🌅</div>
@@ -4490,14 +4494,15 @@ function pgMenu() {
   // Build a Bridge is switched off for now. Set this to true to show it again.
   const BRIDGE_ON = false;
   $("pmWord").hidden = !BRIDGE_ON;
-  $("pmCamp").disabled = $("pmWord").disabled = $("pmRace").disabled = !words.length;
+  $("pmCamp").disabled = $("pmWord").disabled = $("pmRace").disabled = $("pmRaceB").disabled = !words.length;
   $("pmNote").textContent = words.length ? "" : (HOME_HASH === undefined ? "No practice words right now. Check more words on the trail first." : "This link has no words in it. Ask your child's teacher for a new link.");
   if (HOME_HASH === undefined) { $("pgLinkText").value = words.length ? pgHomeUrl(st) : ""; $("pgLinkMsg2").textContent = words.length ? "" : "No practice words right now, so there is no link yet."; }
   show("pgmenu");
 }
 $("pmBack").onclick = () => { renderStudent(); show("student"); };
 $("pmCamp").onclick = () => { pgStart(); show("pgame"); };
-$("pmRace").onclick = () => { rcStart(); show("pgrace"); };
+$("pmRace").onclick = () => { rcStart("a"); show("pgrace"); };
+$("pmRaceB").onclick = () => { rcStart("b"); show("pgrace"); };
 $("pmWord").onclick = () => { bwStart(); show("bword"); };
 
 // Build a Bridge: the app says a word, letter tiles sit above a log with one box per sound, and the child drags the tiles into the boxes.
@@ -4636,10 +4641,10 @@ function bwNext() {
 }
 $("bwHear").onclick = () => { if (bw && bw.w) bwSay(bw.w); };
 
-// Race the Sunset: a minute to read as many of 3 or 4 practice words as possible. The grown-up taps Got it or Skip.
+// Race the Sunset: a short timing to read as many of 3 or 4 practice words as possible. The grown-up taps Got it or Skip.
 // Skip is silent and does not count. The sun sets as time runs out, and each word read right is a step on the trail.
 // Three rounds with the same words. The footprints from the best earlier round stay on the trail to pass. Nothing is saved.
-let RACE_SECS = 60;
+let RACE_SECS_A = 20, RACE_SECS_B = 60;   // seconds per round: version A is three 20 second timings, version B is three one minute rounds
 const RACE_ROUNDS = 3;
 let rc = null, rcTimer = null;
 const rcStop = () => { if (rcTimer) { clearInterval(rcTimer); rcTimer = null; } };
@@ -4649,9 +4654,19 @@ function rcPick(st) {
   const sc = w => { const e = st.words[w]; return (e.slowNow ? 1000 : 0) + (e.slow || 0) * 10 - (e.days || 0) + Math.random(); };
   return ws.map(w => [w, sc(w)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
 }
+// Version B: each word is read, spelled out loud (the letters show spaced out), then read again. A word counts when all three are done.
+const RC_STAGES = ["Read it", "Spell it", "Read it again"];
+function rcShowWord() {
+  const w = rc.cur, spell = rc.mode === "b" && rc.stage === 1, n = w.length;
+  const el = $("rcWord");
+  el.className = "rcword" + (spell ? " spell" : "");
+  el.textContent = w;
+  el.style.fontSize = Math.min(4.2, 320 / (n * (spell ? 1.0 : 0.62) * 16)).toFixed(2) + "rem";
+  if (rc.mode === "b") $("rcStage").innerHTML = RC_STAGES.map((t, i) => `<span class="${i < rc.stage ? "done" : i === rc.stage ? "on" : ""}">${i + 1}. ${t}</span>`).join("");
+}
 function rcNextWord() {
   if (!rc.bag.length) { rc.bag = shuffle(rc.words); if (rc.bag.length > 1 && rc.bag[rc.bag.length - 1] === rc.cur) rc.bag.unshift(rc.bag.pop()); }
-  rc.cur = rc.bag.pop(); $("rcWord").className = "rcword"; $("rcWord").textContent = rc.cur;
+  rc.cur = rc.bag.pop(); rc.stage = 0; rcShowWord();
 }
 function rcTrail() {
   const best = Math.max(0, ...rc.scores), N = Math.max(12, best + 5, rc.correct + 3), pos = i => 3 + 94 * i / N, d = Math.min(16, 94 / N * 4.6);
@@ -4664,39 +4679,43 @@ function rcTrail() {
 }
 function rcSky(t) { $("rcSky").style.setProperty("--t", Math.max(0, Math.min(1, t)).toFixed(3)); }
 function rcReady() {
-  rc.correct = 0; rc.t = 0; rc.running = false; rc.paused = false; rc.bag = [];
+  rc.correct = 0; rc.t = 0; rc.running = false; rc.paused = false; rc.bag = []; rc.stage = 0; $("rcStage").hidden = true;
   rcSky(0); rcTrail(); $("rcSubP").hidden = false; $("rcEnd").hidden = true; $("rcPlay").hidden = true; $("rcReady").hidden = false;
   $("rcRound").textContent = `Round ${rc.round} of ${RACE_ROUNDS}`;
-  $("rcWord").className = "rcword msg"; $("rcWord").textContent = rc.round === 1 ? "Ready? Read the words before the sun sets!" : "Walk past your footprints this time!";
+  $("rcWord").className = "rcword msg"; $("rcWord").textContent = rc.round === 1 ? (rc.mode === "b" ? "Ready? Read it, spell it, read it again!" : "Ready? Read the words before the sun sets!") : "Walk past your footprints this time!";
   $("rcGo").textContent = "Start"; $("rcPause").textContent = "Pause";
 }
-function rcStart() {
+function rcStart(mode) {
   rcStop();
+  mode = mode === "b" ? "b" : "a";
   const st = cur(); if (!st) return;
   const words = rcPick(st);
   $("rcNote").textContent = "";
   if (!words.length) { rc = null; $("rcRound").textContent = ""; $("rcWord").className = "rcword msg"; $("rcWord").textContent = "No practice words right now."; $("rcReady").hidden = true; $("rcPlay").hidden = true; $("rcEnd").hidden = true; $("rcTrail").innerHTML = ""; return; }
-  rc = { words, round: 1, scores: [], correct: 0, t: 0, bag: [], cur: "", running: false, paused: false };
+  rc = { mode, secs: mode === "b" ? RACE_SECS_B : RACE_SECS_A, stage: 0, words, round: 1, scores: [], correct: 0, t: 0, bag: [], cur: "", running: false, paused: false };
+  $("rcTitle").textContent = mode === "b" ? "Race the Sunset B" : "Race the Sunset";
+  $("rcSubP").textContent = mode === "b" ? "A grown-up plays along. For each word, read it, spell it out loud, then read it again, before the sun sets. A finished word is one step on the trail. You play 3 times with the same words. Try to walk farther each time!" : "A grown-up plays along. Read the words out loud before the sun sets. Each word read right is one step on the trail. You get 3 timings of 20 seconds with the same words. Try to walk farther each time!";
+  $("rcHint").textContent = mode === "b" ? "Grown-up: tap Got it after each part. Skip gets a new word." : "Grown-up: tap Got it when the word is read right. Skip moves on to the next word.";
   $("rcNote").textContent = `Words this time: ${words.join(", ")}. ${pgNoteText()}`;
   rcReady();
 }
 function rcGo() {
   if (!rc) return;
   rc.running = true; rc.paused = false; rc.last = Date.now();
-  $("rcReady").hidden = true; $("rcPlay").hidden = false; $("rcSubP").hidden = true; rcNextWord();
+  $("rcReady").hidden = true; $("rcPlay").hidden = false; $("rcSubP").hidden = true; $("rcStage").hidden = rc.mode !== "b"; rcNextWord();
   rcStop(); rcTimer = setInterval(rcTick, 100);
 }
 function rcTick() {
   if (!rc || !rc.running) return rcStop();
   const now = Date.now(), dt = now - rc.last; rc.last = now;
   if (rc.paused) return;
-  rc.t += dt; rcSky(rc.t / (RACE_SECS * 1000));
-  if (rc.t >= RACE_SECS * 1000) rcEnd();
+  rc.t += dt; rcSky(rc.t / (rc.secs * 1000));
+  if (rc.t >= rc.secs * 1000) rcEnd();
 }
 function rcEnd() {
   rcStop(); rc.running = false; rcSky(1); $("rcPlay").hidden = true;
   const n = rc.correct, prev = Math.max(0, ...rc.scores); rc.scores.push(n);
-  $("rcWord").className = "rcword msg"; $("rcWord").textContent = "The sun is down!";
+  $("rcStage").hidden = true; $("rcWord").className = "rcword msg"; $("rcWord").textContent = "The sun is down!";
   const last = rc.round >= RACE_ROUNDS;
   let h = `You walked ${n} step${n === 1 ? "" : "s"}!`, p;
   if (rc.round === 1) p = "That is your first trail. In the next round, try to walk past it!";
@@ -4712,13 +4731,17 @@ function rcEnd() {
   $("rcNext").hidden = last; $("rcAgain").hidden = !last; $("rcEnd").hidden = false;
 }
 $("rcGo").onclick = rcGo;
-$("rcGot").onclick = () => { if (!rc || !rc.running || rc.paused) return; rc.correct++; rcTrail(); rcNextWord(); };
+$("rcGot").onclick = () => {
+  if (!rc || !rc.running || rc.paused) return;
+  if (rc.mode === "b" && rc.stage < 2) { rc.stage++; rcShowWord(); return; }
+  rc.correct++; rcTrail(); rcNextWord();
+};
 $("rcSkip").onclick = () => { if (!rc || !rc.running || rc.paused) return; rcNextWord(); };
 $("rcPause").onclick = () => {
   if (!rc || !rc.running) return;
   rc.paused = !rc.paused; rc.last = Date.now();
   $("rcPause").textContent = rc.paused ? "Resume" : "Pause";
-  if (rc.paused) { $("rcWord").className = "rcword msg"; $("rcWord").textContent = "Paused"; } else { $("rcWord").className = "rcword"; $("rcWord").textContent = rc.cur; }
+  if (rc.paused) { $("rcWord").className = "rcword msg"; $("rcWord").textContent = "Paused"; } else rcShowWord();
 };
 $("rcNext").onclick = () => { rc.round++; rcReady(); };
 $("rcAgain").onclick = () => rcStart();

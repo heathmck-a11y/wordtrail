@@ -2252,17 +2252,20 @@ function weekCanvas(st) {
   g.font = `500 32px ${GC_FONT}`; g.textAlign = "right"; g.fillText(`${fmtDay(w.from)} to ${fmtDay(w.to)}`, W - M, 100);
   g.font = `70px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText("🥾", W - M, 180); g.textAlign = "left";
   // Three numbers
-  const stats = [["Times on the trail", String(w.times)], ["Points earned", w.ptsKnown ? String(w.pts) : "–"], ["Words learned", String(w.learned.length)]];
+  // The first box counts every time since the start. The other two count only this report's dates. Each box says which.
+  const span = w.from === w.to ? fmtDay(w.from) : `${fmtDay(w.from)}-${fmtDay(w.to)}`;
+  const stats = [["Times on the trail", String(w.times), "lifetime trips", true], ["Points earned", w.ptsKnown ? String(w.pts) : "–", span, false], ["Words learned", String(w.learned.length), span, false]];
   const bw = (W - 2 * M - 2 * 30) / 3;
   stats.forEach((s, i) => {
     const x = M + i * (bw + 30), y = 235;
-    g.fillStyle = "#f6f1e6"; g.strokeStyle = "#cfc6b0"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, bw, 125, 22); g.fill(); g.stroke();
-    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 70px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 75);
-    g.font = `500 27px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 112);
+    g.fillStyle = s[3] ? "#e8eef3" : "#f6f1e6"; g.strokeStyle = s[3] ? "#aebdca" : "#cfc6b0"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, bw, 152, 22); g.fill(); g.stroke();
+    g.fillStyle = "#2b2118"; g.textAlign = "center"; g.font = `700 70px ${GC_FONT}`; g.fillText(s[1], x + bw / 2, y + 72);
+    g.font = `500 27px ${GC_FONT}`; g.fillStyle = "#5b5144"; g.fillText(s[0], x + bw / 2, y + 108);
+    g.font = `700 23px ${GC_FONT}`; g.fillStyle = s[3] ? "#3d5568" : "#8a6a1f"; g.fillText(s[3] ? s[2].toUpperCase() : s[2], x + bw / 2, y + 138);
   });
   g.textAlign = "left";
   // The trail, with the boot where the student is and the total points under it
-  const goal = goalOf(st), TK = 0.86, TW = 800 * TK, TH = 540 * TK; let y = 385;
+  const goal = goalOf(st), TK = 0.86, TW = 800 * TK, TH = 540 * TK; let y = 412;
   trailPicture(g, st, (W - TW) / 2, y, TK);
   y += TH + 44;
   g.fillStyle = "#2b2118"; g.font = `700 34px ${GC_FONT}`; g.textAlign = "center"; g.fillText(`Words known so far: ${w.known} of ${goal}`, W / 2, y); g.textAlign = "left";

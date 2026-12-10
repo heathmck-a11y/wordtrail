@@ -4522,7 +4522,21 @@ const SHARE_URL = "https://heathmck-a11y.github.io/wordtrail/";
 $("qrUrl").textContent = SHARE_URL;
 
 // Home game link: the student's current yellow words go in the link (no name, nothing else), so a family can open Build a Campfire on their own device. The link is a snapshot of the words when it was copied.
-const pgHomeUrl = st => SHARE_URL + "#play=" + Object.keys(st.words).filter(w => st.words[w].s === "learning").map(encodeURIComponent).join(",");
+// Home link. For a student with the Fairy game on, the link also carries which sight words she knows (a short code, no name),
+// so the fairy games can pick messages she can read.
+function pgKnownCode(st) {
+  const bytes = new Uint8Array(Math.ceil(WORDS.length / 8));
+  WORDS.forEach((w, i) => { const e = st.words[w]; if (e && e.s === "known") bytes[i >> 3] |= 1 << (i & 7); });
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function pgKnownDecode(code) {
+  try {
+    const b = atob(code.replace(/-/g, "+").replace(/_/g, "/")), out = [];
+    for (let i = 0; i < b.length && i < 64; i++) for (let k = 0; k < 8; k++) if (b.charCodeAt(i) & (1 << k)) { const w = WORDS[i * 8 + k]; if (w) out.push(w); }
+    return out;
+  } catch (e) { return []; }
+}
+const pgHomeUrl = st => SHARE_URL + "#play=" + Object.keys(st.words).filter(w => st.words[w].s === "learning").map(encodeURIComponent).join(",") + (st.fairy ? "&f=" + pgKnownCode(st) : "");
 function pgCopyLink(msg) {
   const st = cur(); if (!st) return;
   if (!Object.keys(st.words).some(w => st.words[w].s === "learning")) { msg.textContent = "No practice words right now, so there is no link yet."; return; }
@@ -4545,7 +4559,7 @@ function pgMenu() {
   const BRIDGE_ON = false;
   $("pmWord").hidden = !BRIDGE_ON;
   $("pmCamp").disabled = $("pmWord").disabled = $("pmRace").disabled = $("pmRaceB").disabled = $("pmFairy").disabled = !words.length;
-  $("pmFairy").hidden = $("pmFairyMsg").hidden = !(st.fairy && HOME_HASH === undefined);
+  $("pmFairy").hidden = $("pmFairyMsg").hidden = !st.fairy;
   $("pmNote").textContent = words.length ? "" : (HOME_HASH === undefined ? "No practice words right now. Check more words on the trail first." : "This link has no words in it. Ask your child's teacher for a new link.");
   if (HOME_HASH === undefined) { $("pgLinkText").value = words.length ? pgHomeUrl(st) : ""; $("pgLinkMsg2").textContent = words.length ? "" : "No practice words right now, so there is no link yet."; }
   show("pgmenu");
@@ -4815,7 +4829,7 @@ function fmEligible(st) { const k = fmKnown(st); return FAIRY_CAST.map(c => ({ c
 function fmStart(mode) {
   const st = cur(); if (!st) return;
   mode = mode || "words";
-  const words = rcPick(st), first = (st.name || "").trim().split(/\s+/)[0] || "friend";
+  const words = rcPick(st), first = (st.name || "").trim().split(/\s+/)[0] || "";
   const pile = mode === "msg" ? shuffle(fmEligible(st)) : [];
   fm = { mode, words, bag: [], cur: "", n: 0, running: false, name: first, pile, curMsg: null, curF: null, target: mode === "msg" ? Math.min(6, pile.length) : FAIRY_TARGET };
   if (mode === "msg") fm.fairies = pile.slice(0, fm.target);
@@ -4839,7 +4853,8 @@ function fmNextWord() {
 function fmShowMsg() {
   const el = $("fmWord"); el.className = "rcword"; el.style.fontSize = "";
   el.innerHTML = `<div class="fmmsg"><div class="fmfb"><img alt="" src="${FAIRY_EXPR[fm.curF.c.img]}"></div><div class="fmtxt"></div></div>`;
-  el.querySelector(".fmtxt").textContent = fm.curMsg[0].replace("{N}", fm.name);
+  // With no name (a home link), the greeting is left off and the sentence starts with a capital.
+  el.querySelector(".fmtxt").textContent = fm.name ? fm.curMsg[0].replace("{N}", fm.name) : fm.curMsg[0].replace("{N}, ", "").replace(/^./, c => c.toUpperCase());
 }
 // Messages game: the fairies are already in the meadow. The child taps one and her message opens. The grown-up taps Got it or Not yet.
 function fmPrompt() {
@@ -5014,10 +5029,13 @@ $("bwAgain").onclick = bwStart;
 const HOME_HASH = (location.hash.match(/^#play=(.*)$/) || [])[1];
 if (HOME_HASH !== undefined) {
   const ok = new Set(WORDS), seen = new Set();
-  const list = decodeURIComponent(HOME_HASH).split(",").map(w => w.trim()).filter(w => ok.has(w) && !seen.has(w) && seen.add(w)).slice(0, 20);
+  const hparts = HOME_HASH.split("&"), fparam = hparts.slice(1).find(x => x.startsWith("f="));
+  const list = decodeURIComponent(hparts[0]).split(",").map(w => w.trim()).filter(w => ok.has(w) && !seen.has(w) && seen.add(w)).slice(0, 20);
   save = () => {};
-  const w = {}; list.forEach(x => { w[x] = { s: "learning" }; });
-  state = { students: [{ id: "home", name: "", words: w }], listV: 2 }; curId = "home";
+  const w = {};
+  if (fparam) pgKnownDecode(fparam.slice(2)).forEach(x => { w[x] = { s: "known" }; });
+  list.forEach(x => { w[x] = { s: "learning" }; });
+  state = { students: [{ id: "home", name: "", words: w, fairy: !!fparam }], listV: 2 }; curId = "home";
   $("pmBack").hidden = true; $("pgLinkBox").hidden = true;
   pgMenu();
 } else {

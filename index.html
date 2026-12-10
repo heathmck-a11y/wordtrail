@@ -116,6 +116,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 @keyframes fmpop{0%{opacity:0;transform:translate(-50%,-60%) scale(.2)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
 @keyframes fmspark{0%{opacity:1;transform:translate(-50%,0) scale(.6)}100%{opacity:0;transform:translate(-50%,-26px) scale(1.4)}}
 .fmmsg{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;box-sizing:border-box}
+.fmf.fmpick{height:23%;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.fmf.fmpick:after{content:none}
+.fmpick .bdg{position:absolute;left:50%;top:-14%;transform:translateX(-50%);font-size:1.15rem;line-height:1;animation:fmfloat 1.2s ease-in-out infinite alternate}
+.fmpick.sel img{filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #ffd23f) brightness(1.06)}
+.fmpick.done img{filter:drop-shadow(0 0 7px #ffd23f) drop-shadow(0 0 2px #fff);animation:none}
 .fmfb{flex:0 0 auto;height:120px;background:none;border:0;padding:0;cursor:pointer;animation:fmfloat 1.8s ease-in-out infinite alternate}
 .fmfb img,.fmfb svg{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .fmtxt{font-size:1.55rem;line-height:1.35;font-weight:600;text-align:left;color:#2b2118}
@@ -554,7 +559,7 @@ body.printing-cert #cert{display:flex!important}
   <div class="fmscene" id="fmScene"><img alt="A meadow with a waterfall, a lake and a log cabin on the hill" id="fmBg"></div>
   <p class="pgh" id="fmCount"></p>
   <div class="rcword" id="fmWord"></div>
-  <div id="fmPlay" hidden><p class="pgh" id="fmHint" style="font-size:1rem;color:var(--muted,#5d6a74)"></p><div class="row pgbtns rcbtns"><button class="btn go" id="fmGot">Got it</button><button class="btn" id="fmNot">Not yet</button></div></div>
+  <div id="fmPlay" hidden><p class="pgh" id="fmHint" style="font-size:1rem;color:var(--muted,#5d6a74)"></p><div class="row pgbtns rcbtns" id="fmBtns"><button class="btn go" id="fmGot">Got it</button><button class="btn" id="fmNot">Not yet</button></div></div>
   <div class="row pgbtns" id="fmReady"><button class="btn go big" id="fmGo">Start</button></div>
   <div class="pgwin" id="fmEnd" hidden>
     <div class="pgburst" aria-hidden="true">🧚 ✨ 🧚</div>
@@ -4813,16 +4818,16 @@ function fmStart(mode) {
   const words = rcPick(st), first = (st.name || "").trim().split(/\s+/)[0] || "friend";
   const pile = mode === "msg" ? shuffle(fmEligible(st)) : [];
   fm = { mode, words, bag: [], cur: "", n: 0, running: false, name: first, pile, curMsg: null, curF: null, target: mode === "msg" ? Math.min(6, pile.length) : FAIRY_TARGET };
+  if (mode === "msg") fm.fairies = pile.slice(0, fm.target);
   $("fmBg").src = TRAIL_IMG;
   $("fmScene").querySelectorAll(".fmf").forEach(e => e.remove());
   const msg = mode === "msg", can = msg ? pile.length >= 3 : words.length > 0;
   $("fmTitle").textContent = msg ? "Fairy Messages" : "Fill the Meadow";
-  $("fmSubP").textContent = msg ? "A grown-up plays along. A fairy writes a message. Read it out loud. Every message you read right brings a fairy to the meadow." : "A grown-up plays along. Read each word. A fairy comes to the meadow for every word you read right.";
-  $("fmHint").textContent = msg ? "Grown-up: tap the fairy when the message is read right. Tap Not yet if it is not, and a new message comes." : "Grown-up: tap Got it when the word is read right. Tap Not yet if it is not. The word comes back later.";
-  $("fmGot").hidden = msg;
+  $("fmSubP").textContent = msg ? "A grown-up plays along. The fairies are waiting in the meadow. Tap a fairy to open her message, then read it out loud." : "A grown-up plays along. Read each word. A fairy comes to the meadow for every word you read right.";
+  $("fmHint").textContent = msg ? "Grown-up: your child reads the message. Tap Got it if it is read right. Tap Not yet if it is not. She can try that fairy again later." : "Grown-up: tap Got it when the word is read right. Tap Not yet if it is not. The word comes back later.";
   $("fmWord").className = "rcword msg"; $("fmWord").style.fontSize = "";
   $("fmWord").textContent = can ? "Ready?" : (msg ? "Not enough messages yet. This game needs a few more known words." : "No practice words right now.");
-  $("fmCount").textContent = ""; $("fmPlay").hidden = true; $("fmEnd").hidden = true; $("fmReady").hidden = !can;
+  $("fmBtns").hidden = false; $("fmCount").textContent = ""; $("fmPlay").hidden = true; $("fmEnd").hidden = true; $("fmReady").hidden = !can;
 }
 function fmNextWord() {
   if (!fm.bag.length) { fm.bag = shuffle(fm.words); if (fm.bag.length > 1 && fm.bag[fm.bag.length - 1] === fm.cur) fm.bag.unshift(fm.bag.pop()); }
@@ -4833,38 +4838,58 @@ function fmNextWord() {
 // The fairy shown beside the message is the one who lands in the meadow when it is read right, and the message matches her face.
 function fmShowMsg() {
   const el = $("fmWord"); el.className = "rcword"; el.style.fontSize = "";
-  el.innerHTML = `<div class="fmmsg"><button class="fmfb" id="fmFairyBtn" aria-label="Tap the fairy when the message is read right"><img alt="" src="${FAIRY_EXPR[fm.curF.c.img]}"></button><div class="fmtxt"></div></div>`;
+  el.innerHTML = `<div class="fmmsg"><div class="fmfb"><img alt="" src="${FAIRY_EXPR[fm.curF.c.img]}"></div><div class="fmtxt"></div></div>`;
   el.querySelector(".fmtxt").textContent = fm.curMsg[0].replace("{N}", fm.name);
-  $("fmFairyBtn").onclick = fmAdd;
 }
-function fmNextMsg() { fm.curF = fm.pile.pop(); fm.curMsg = fm.curF.msgs.shift(); fmShowMsg(); }
-function fmNext() { if (fm.mode === "msg") fmNextMsg(); else fmNextWord(); }
-function fmCount() { $("fmCount").textContent = `Fairies in the meadow: ${fm.n} of ${fm.target}`; }
-$("fmGo").onclick = () => { if (!fm) return; fm.running = true; $("fmReady").hidden = true; $("fmPlay").hidden = false; fmCount(); fmNext(); };
+// Messages game: the fairies are already in the meadow. The child taps one and her message opens. The grown-up taps Got it or Not yet.
+function fmPrompt() {
+  fm.curF = null; fm.curMsg = null;
+  const el = $("fmWord"); el.className = "rcword msg"; el.style.fontSize = ""; el.textContent = "Tap a fairy to read her message.";
+  $("fmBtns").hidden = true; $("fmScene").querySelectorAll(".fmpick").forEach(b => b.classList.remove("sel"));
+}
+function fmPick(f) {
+  if (!fm || !fm.running || f.done) return;
+  fm.curF = f; fm.curMsg = f.msgs[0]; fmShowMsg(); $("fmBtns").hidden = false;
+  $("fmScene").querySelectorAll(".fmpick").forEach(b => b.classList.toggle("sel", b === f.el));
+}
+function fmMsgGot() {
+  const f = fm.curF; if (!f) return;
+  f.done = true; f.el.classList.add("done"); f.el.classList.remove("sel"); f.el.disabled = true; f.el.querySelector(".bdg").textContent = "⭐"; fm.n++; fmCount();
+  if (fm.n >= fm.target) { fmFinish(); return; }
+  fmPrompt();
+}
+function fmMsgNot() { const f = fm.curF; if (!f) return; f.msgs.push(f.msgs.shift()); fmPrompt(); }
+function fmNext() { fmNextWord(); }
+function fmFinish() {
+  fm.running = false; $("fmPlay").hidden = true; $("fmWord").className = "rcword msg"; $("fmWord").textContent = "All the fairies are here!";
+  $("fmEndP").textContent = fm.mode === "msg" ? `You read ${fm.target} fairy messages and every fairy has her star.` : `You read ${fm.target} words and filled the meadow with fairies.`;
+  $("fmEnd").hidden = false;
+}
+function fmCount() { $("fmCount").textContent = fm.mode === "msg" ? `Messages read: ${fm.n} of ${fm.target}` : `Fairies in the meadow: ${fm.n} of ${fm.target}`; }
+$("fmGo").onclick = () => {
+  if (!fm) return; fm.running = true; $("fmReady").hidden = true; $("fmPlay").hidden = false; fmCount();
+  if (fm.mode !== "msg") { $("fmBtns").hidden = false; fmNext(); return; }
+  fm.fairies.forEach((f, i) => {
+    const b = document.createElement("button"); b.className = "fmf fmpick"; b.style.left = f.c.x + "%"; b.style.top = f.c.y + "%"; b.style.animationDelay = (i * 0.12) + "s";
+    b.setAttribute("aria-label", "Fairy. Tap to read her message."); b.innerHTML = `<img alt="" src="${FAIRY_EXPR[f.c.img]}"><span class="bdg" aria-hidden="true">💌</span>`;
+    b.onclick = () => fmPick(f); f.el = b; $("fmScene").append(b);
+  });
+  fmPrompt();
+};
 function fmAdd() {
   if (!fm || !fm.running) return;
-  const msg = fm.mode === "msg";
-  const [x, y, pic] = msg ? [fm.curF.c.x, fm.curF.c.y] : FAIRY_SPOTS[fm.n % FAIRY_SPOTS.length];
-  const d = document.createElement("div"); d.className = "fmf"; d.style.left = x + "%"; d.style.top = y + "%";
-  d.innerHTML = msg ? `<img alt="" src="${FAIRY_EXPR[fm.curF.c.img]}">` : fairyHtml(fm.n, pic);
+  const [x, y, pic] = FAIRY_SPOTS[fm.n % FAIRY_SPOTS.length];
+  const d = document.createElement("div"); d.className = "fmf"; d.style.left = x + "%"; d.style.top = y + "%"; d.innerHTML = fairyHtml(fm.n, pic);
   $("fmScene").append(d); fm.n++; fmCount();
-  if (fm.n >= fm.target) {
-    fm.running = false; $("fmPlay").hidden = true; $("fmWord").className = "rcword msg"; $("fmWord").textContent = "All the fairies are here!";
-    $("fmEndP").textContent = fm.mode === "msg" ? `You read ${fm.target} fairy messages and filled the meadow.` : `You read ${fm.target} words and filled the meadow with fairies.`;
-    $("fmEnd").hidden = false; return;
-  }
+  if (fm.n >= fm.target) { fmFinish(); return; }
   fmNext();
 }
-$("fmGot").onclick = fmAdd;
+$("fmGot").onclick = () => { if (fm && fm.mode === "msg") fmMsgGot(); else fmAdd(); };
 // Not yet: a word goes back in the pile so it comes up again. A message goes to the bottom of the pile and a new one shows.
 $("fmNot").onclick = () => {
   if (!fm || !fm.running) return;
-  if (fm.mode === "msg") {
-    // Same fairy with another message if she has one. Otherwise she goes to the bottom of the pile and the next fairy comes.
-    if (fm.curF.msgs.length) { fm.curF.msgs.push(fm.curMsg); fm.curMsg = fm.curF.msgs.shift(); fmShowMsg(); return; }
-    if (!fm.pile.length) return; fm.pile.unshift(fm.curF); fm.curF.msgs.push(fm.curMsg);
-  }
-  else if (fm.bag.length) fm.bag.unshift(fm.cur);
+  if (fm.mode === "msg") { fmMsgNot(); return; }
+  if (fm.bag.length) fm.bag.unshift(fm.cur);
   fmNext();
 };
 $("fmAgain").onclick = () => { fmStart(fm ? fm.mode : "words"); };

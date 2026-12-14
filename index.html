@@ -225,6 +225,8 @@ textarea{width:100%;min-height:110px}
 @keyframes flo{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-80px)}}
 .w .st{font-weight:400;margin-left:3px;font-size:.75rem}
 .hint{text-align:center;color:var(--soft);font-size:.95rem;margin:0 0 12px}
+#whyBar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:45;background:#fff;border:3px solid var(--line,#c9d3da);border-radius:16px;box-shadow:0 6px 20px rgba(20,30,50,.3);padding:10px 12px;max-width:min(96vw,640px);text-align:center}
+#whyBar .why{margin:0 0 6px;font-size:.98rem}#whyBar .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#whyBar button{font:inherit;font-size:.95rem;padding:8px 12px;border-radius:12px;border:2px solid var(--line,#c9d3da);background:#f4f7f9;cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(20,30,50,.6);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
 .mbox{background:#fff;border:4px solid var(--ink);border-radius:24px;padding:24px;max-width:680px;max-height:96vh;overflow:auto;width:100%;text-align:center;box-shadow:0 8px 0 var(--ink)}
 .mbox .word{font-size:clamp(5rem,24vw,11rem);margin:8px 0 18px}
@@ -405,6 +407,7 @@ body.printing-cert #cert{display:flex!important}
     <button class="btn small" id="nameCancel">Cancel</button>
   </div>
   <label id="fairyOptRow" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;font-size:.95rem;color:var(--soft,#5d6a74)"><input type="checkbox" id="fairyOpt" style="width:17px;height:17px"> Fairy game for this student</label>
+  <label id="scafOptRow" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px 16px;font-size:.95rem;color:var(--soft,#5d6a74)"><input type="checkbox" id="scafOpt" style="width:17px;height:17px"> Extra scaffolding for this student</label>
   <div class="chips" id="stuChips"></div>
   <div class="panel">
     <div class="trailmap"><svg id="trailSvg" viewBox="0 0 800 540" role="img" aria-label="Winding trail with a landmark every 25 words"></svg></div>
@@ -607,6 +610,7 @@ body.printing-cert #cert{display:flex!important}
   <div class="panel" id="insAcq"></div>
   <div class="panel" id="insStu"></div>
   <div class="panel" id="insSlow"></div>
+  <div class="panel" id="insWhy"></div>
 </div>
 </section>
 <!-- LANDMARK STORIES -->
@@ -711,6 +715,7 @@ body.printing-cert #cert{display:flex!important}
     <button class="btn small" id="lenCancel">Cancel</button>
   </div>
 </div>
+<div id="whyBar" hidden><p class="why" id="whyQ"></p><div class="row"><button type="button" data-why="slow">Sounded out, slow but accurate</button><button type="button" data-why="wrong">Sounded out, incorrectly</button><button type="button" data-why="guess">Guessed / impulsive</button><button type="button" data-why="selfc">Misread first, then self-corrected</button></div></div>
 <div class="modal" id="pauseOv" hidden>
   <div class="mbox">
     <div style="font-size:3rem;line-height:1">⏸</div>
@@ -1032,6 +1037,7 @@ function renderTrail(st) {
 }
 $("walkBtn").onclick = playWalk;
 $("fairyOpt").onchange = () => { const st = cur(); if (!st) return; st.fairy = $("fairyOpt").checked; save(); };
+$("scafOpt").onchange = () => { const st = cur(); if (!st) return; st.scaffold = $("scafOpt").checked; save(); };
 $("nameEdit").onclick = () => { const st = cur(); if (!st) return; $("nameInput").value = st.name; $("nameForm").hidden = false; $("nameInput").focus(); $("nameInput").select(); };
 function saveName() { const v = $("nameInput").value.trim(), st = cur(); if (!v || !st) { $("nameInput").focus(); return; } st.name = v; save(); renderStudent(); }
 $("nameSave").onclick = saveName;
@@ -1044,6 +1050,7 @@ function renderStudent() {
   $("stuChips").innerHTML = `<span class="chip g">${c.known} known</span><span class="chip a">${c.learning} practicing</span><span class="chip r">${c.pending} missed</span><span class="chip a">${pointsOf(st)} of ${totalPts(st)} points</span><span class="chip n">${(st.pdates || []).length} ${(st.pdates || []).length === 1 ? "session" : "sessions"}</span>`;
   $("lmBtn").hidden = !landmarksReached(st);
   $("fairyOpt").checked = !!st.fairy;
+  $("scafOpt").checked = !!st.scaffold;
   const next = st.nextIdx < goalOf(st) ? `Next word to check: <b>#${st.nextIdx + 1}</b>` : "Every word has been checked.";
   const due = Object.keys(st.words).filter(k => st.words[k].s === "learning" && st.words[k].last !== today()).length;
   $("nextInfo").innerHTML = next + (due ? ` · ${due} practicing word${due === 1 ? "" : "s"} to review today` : "") + (c.pending ? ` · ${c.pending} missed word${c.pending === 1 ? "" : "s"} to learn` : "");
@@ -1375,6 +1382,19 @@ function creditDay(w) {
     else giveWordPts(e, e.days === 1 ? 3 : 1 + e.days);
   }
 }
+// Extra scaffolding data collection. With the box checked, a missed or slow word on a first read (not the drill right after teaching) gets a one-tap note: what happened.
+// st.errlog = [{ d: date, w: word, role, slow: timer said slow, t: "slow" | "wrong" | "guess" | "selfc" | null (not answered) }]
+const WHY_LABEL = { slow: "Sounded out, slow but accurate", wrong: "Sounded out, incorrectly", guess: "Guessed / impulsive", selfc: "Misread first, then self-corrected" };
+function hideWhy() { $("whyBar").hidden = true; }
+function logWhy(st, word, role, slow) {
+  if (!st.scaffold || !["check", "review", "recheck", "anchor"].includes(role)) return hideWhy();
+  (st.errlog = st.errlog || []).push({ d: today(), w: word, role, slow: !!slow, t: null });
+  $("whyQ").innerHTML = `What happened with <b>${esc(word)}</b>?`; $("whyBar").hidden = false;
+}
+$("whyBar").onclick = e => {
+  const b = e.target.closest("[data-why]"), st = cur(); if (!b || !st || !st.errlog || !st.errlog.length) return;
+  st.errlog[st.errlog.length - 1].t = b.dataset.why; save(); hideWhy();
+};
 function answer(yes) {
   const S = session, st = cur(), c = S.cur;
   if (!c || S.modal) return;
@@ -1383,6 +1403,7 @@ function answer(yes) {
   // Too slow: handled like No, but quietly. No correction card, so the student sees the same thing as after Yes.
   const slow = yes && WORD_TIMER && nowMs - S.shownAt > SLOW_MS;
   if (slow) { yes = false; if (!S.slow.includes(c.word)) S.slow.push(c.word); }
+  hideWhy(); if (!yes) logWhy(st, c.word, c.role, slow);
   const teach = (extra) => { if (slow) {
       [S.reviewMissed, S.anchorMissed, S.recheckMissed].forEach(a => { if (a[a.length - 1] === c.word) a.pop(); });   // listed as slow, not missed
       save(); return nextCard(); }
@@ -1506,7 +1527,7 @@ $("endBtn").onclick = () => endSession(true);
 // SUMMARY
 // ====================================================================
 function endSession(early) {
-  stopTimer(); $("pauseOv").hidden = true;
+  hideWhy(); stopTimer(); $("pauseOv").hidden = true;
   const S = session, st = cur(); S.modal = null; $("modal").hidden = true;
   if (early !== true && S.lastAns) takeStep(st);   // a footstep for finishing (timer or words ran out), not for ending early
   // One log entry per day, used by the progress reports.
@@ -2149,6 +2170,17 @@ function renderSlowPanel() {
   $("insSlow").innerHTML = rows.length ? `<h2>Slow but read correctly</h2><p style="margin:0 0 8px">Words the student read right, but not within 5 seconds. The number is how many times it has been slow. A word leaves this list when it is read in time on a later cold read, or is missed. Tracking starts with this update.</p>`
     + rows.map(({ st, words }) => `<p style="margin:10px 0 4px"><b>${esc(st.name)}</b>${words.length ? "" : ": none right now"}</p>` + (words.length ? `<div class="chips">${words.map(w => `<span class="chip a">${esc(w)} · ${st.words[w].slow}</span>`).join("")}</div>` : "")).join("") : "";
 }
+function renderWhyPanel() {
+  const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).filter(st => st.scaffold || (st.errlog || []).length);
+  const T = ["slow", "wrong", "guess", "selfc"];
+  $("insWhy").innerHTML = `<h2>Why words were missed (extra scaffolding)</h2><p style="margin:0 0 8px">For students with the extra scaffolding box checked. After a miss or slow read on a first read, the grown-up taps what happened. Drill misses right after teaching are not asked about.</p>` + (rows.length ? rows.map(st => {
+    const log = st.errlog || [], got = log.filter(x => x.t), n = got.length, cnt = t => got.filter(x => x.t === t).length;
+    const pct = t => n ? Math.round(cnt(t) / n * 100) : 0;
+    const words = t => [...new Set(got.filter(x => x.t === t).map(x => x.w))];
+    return `<p style="margin:12px 0 4px"><b>${esc(st.name)}</b>: ${log.length} miss${log.length === 1 ? "" : "es"} logged, ${n} with a reason${log.length - n ? `, ${log.length - n} not answered` : ""}${st.scaffold ? "" : " (box now unchecked)"}</p>`
+      + (n ? `<ul class="sumlist">${T.map(t => `<li><b>${WHY_LABEL[t]}</b>: ${cnt(t)} (${pct(t)}%)${words(t).length ? `<br><span class="mini">${words(t).map(esc).join(", ")}</span>` : ""}</li>`).join("")}</ul>` + (n < 10 ? `<p class="status">Only ${n} answered so far. Too few to call a pattern.</p>` : "") : `<p class="status">No reasons recorded yet.</p>`);
+  }).join("") : `<p class="status">No students have the extra scaffolding box checked yet.</p>`);
+}
 function renderInsights() {
   const ss = state.students, goal = goalOf(null), list = WORDS.slice(0, goal);
   $("insNote").textContent = ss.length ? `Based on the ${ss.length} student${ss.length === 1 ? "" : "s"} saved in this browser on this device.` : "No students yet.";
@@ -2207,6 +2239,7 @@ function renderInsights() {
   $("insAttn").innerHTML = `<h2>Needs attention</h2>` + (attn.length ? `<ul class="sumlist">${attn.map(i => `<li><b>${esc(i.st.name)}:</b> ${i.flags.map(esc).join(", ")}</li>`).join("")}</ul>` : `<p class="status">Nothing to flag.</p>`);
   renderAcqPanel();
   renderSlowPanel();
+  renderWhyPanel();
   $("insStu").innerHTML = `<h2>Each student</h2>` + (info.length ? `<ul class="sumlist">${info.map(i => `<li><b>${esc(i.st.name)}</b>: ${i.pct}% of the trail. ${i.c.known} known, ${i.c.learning} practicing, ${i.c.pending} missed.${i.last ? ` Last session ${i.ago === 0 ? "today" : i.ago === 1 ? "yesterday" : i.ago + " days ago"}.` : " No session date recorded."}</li>`).join("")}</ul>` : `<p class="status">No students yet.</p>`);
 }
 

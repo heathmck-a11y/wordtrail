@@ -238,6 +238,8 @@ textarea{width:100%;min-height:110px}
 .mbox .script{display:block;font-size:.95rem;line-height:1.4;margin:4px 0 8px}
 .sumlist{margin:0 0 10px;padding-left:0;list-style:none}
 .sumlist li{margin:6px 0}
+.sumlist li.acq{padding:6px 12px;border-radius:10px;border-left:7px solid}.sumlist li.acq.hi{background:#d7f0e0;border-color:#3fa34d;color:#17653a}.sumlist li.acq.lo{background:#f9dcdc;border-color:#d0504f;color:#8f2a29}.sumlist li.acq.mid{background:#e8eef3;border-color:#9aa8b5;color:#3d5568}
+.acqkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:.92rem}.acqkey span{padding:2px 10px;border-radius:8px;border-left:6px solid}
 .status{color:var(--soft);font-size:.9rem;margin-top:8px}
 details summary{cursor:pointer;font-weight:700}
 
@@ -2132,10 +2134,13 @@ function renderAcqPanel() {
   const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(st => ({ st, a: acqInfo(st) }));
   const have = rows.filter(r => r.a.rate !== null), avg = have.length ? have.reduce((n, r) => n + r.a.rate, 0) / have.length : null;
   const f = x => String(Math.round(x * 10) / 10);
+  // Color by comparison with the group average, using the numbers as shown (one decimal). Within ACQ_BAND of the average is gray.
+  const ACQ_BAND = 0.2, cls = r => r === null || avg === null ? "" : (d => d > ACQ_BAND + 1e-9 ? " acq hi" : d < -ACQ_BAND - 1e-9 ? " acq lo" : " acq mid")(Math.round(r * 10) / 10 - Math.round(avg * 10) / 10);
   $("insAcq").innerHTML = rows.length ? `<h2>Acquisition rate (estimate)</h2>
     <p style="margin:0 0 8px">The average number of new words per teaching day that the student still reads right the next time they are tested, on a later day. It uses up to the last ${ACQ_MAX_DAYS} teaching days and needs at least ${ACQ_MIN_DAYS}.</p>
     <p style="margin:0 0 8px"><b>Group average:</b> ${avg === null ? "not enough data yet." : `${f(avg)} words (${have.length} student${have.length === 1 ? "" : "s"})`}</p>
-    <ul class="sumlist">${rows.map(({ st, a }) => `<li><b>${esc(st.name)}</b>: ${a.rate === null ? `not enough data yet (${a.days} of ${ACQ_MIN_DAYS} days)` : `${f(a.rate)} words. Kept ${a.kept} of ${a.taught} over ${a.days} days.`}</li>`).join("")}</ul>
+    ${avg === null ? "" : `<div class="acqkey"><span class="acq hi" style="background:#d7f0e0;border-color:#3fa34d;color:#17653a">Green: above the group average</span><span style="background:#e8eef3;border-color:#9aa8b5;color:#3d5568">Gray: within ${ACQ_BAND} of the average</span><span style="background:#f9dcdc;border-color:#d0504f;color:#8f2a29">Red: below the group average</span></div>`}
+    <ul class="sumlist">${rows.map(({ st, a }) => `<li class="${cls(a.rate).trim()}"><b>${esc(st.name)}</b>: ${a.rate === null ? `not enough data yet (${a.days} of ${ACQ_MIN_DAYS} days)` : `${f(a.rate)} words. Kept ${a.kept} of ${a.taught} over ${a.days} days.`}</li>`).join("")}</ul>
     <p class="status">Counting starts with this update. This is not a formal acquisition rate assessment, and session length affects it.</p>` : "";
 }
 function renderSlowPanel() {

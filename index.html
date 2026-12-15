@@ -158,6 +158,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 @keyframes bwglow{0%{box-shadow:0 6px 8px rgba(60,40,20,.35)}30%{box-shadow:0 0 28px 10px #ffb830}100%{box-shadow:0 6px 8px rgba(60,40,20,.35)}}
 @keyframes bwspark{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(40deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bwbridge .boot{transition:none}.bwbridge .plank.on{animation:none}.bwlog.bad,.bwlog.good{animation:none}.bwspark{display:none}.bwlog.tofire{animation:none;opacity:0;transition:opacity .8s}}
+.rgrow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px auto;max-width:760px}
+.rgt{font:inherit;font-size:clamp(1.8rem,7vw,3rem);font-weight:700;min-width:108px;padding:16px 12px;border:4px solid #7a4b24;border-radius:16px;background:#fffaf0;color:inherit;cursor:pointer}
+.rgt.cur{box-shadow:0 0 0 5px #ffd23f}.rgt.ok{background:#d6f0dc;border-color:#2f6b3a;color:#1f5a30}.rgt.help{background:#fff0c2;border-color:#b07a00;color:#7a5200;cursor:default}.rgt.retry{border-style:dashed}
+.rgchips{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.rgchip{font:inherit;font-size:1.9rem;font-weight:700;min-width:58px;padding:8px 14px;border:3px solid #7a4b24;border-radius:14px;background:#fff;cursor:pointer;color:inherit}.rgchip.on{background:#ffe8a3;border-color:#b07a00}
+#rgCompass{display:block;margin:6px auto;width:130px;height:130px}#rgNeedle{transition:transform .5s ease}@media (prefers-reduced-motion:reduce){#rgNeedle{transition:none}}
+.rgword{text-align:center;font-size:clamp(2.6rem,10vw,4.2rem);font-weight:700;margin:4px 0}
 .phw{font:inherit;font-size:clamp(1.9rem,7.5vw,3rem);font-weight:700;padding:8px 14px;margin:6px 5px;border:3px solid #7a4b24;border-radius:14px;background:#fffaf0;cursor:pointer;color:inherit}.phw.ok{background:#d6f0dc;border-color:#2f6b3a;color:#1f5a30}
 .phbox{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;min-height:150px;max-width:640px;margin:10px auto;padding:8px;background:#fffaf0;border:3px solid #7a4b24;border-radius:18px}
 .phjar{position:relative;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:0;width:min(100%,330px);height:190px;margin:10px auto;padding:6px 8px;border:4px solid #7a4b24;border-top-width:8px;border-radius:12px 12px 34px 34px;background:linear-gradient(#fffdf6,#f6ead2);overflow:hidden}
@@ -413,7 +420,7 @@ body.printing-cert #cert{display:flex!important}
     <button class="btn small" id="nameCancel">Cancel</button>
   </div>
   <label id="fairyOptRow" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;font-size:.95rem;color:var(--soft,#5d6a74)"><input type="checkbox" id="fairyOpt" style="width:17px;height:17px"> Fairy game for this student</label>
-  <label id="scafOptRow" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px 16px;font-size:.95rem;color:var(--soft,#5d6a74)"><input type="checkbox" id="scafOpt" style="width:17px;height:17px"> Extra scaffolding for this student</label>
+  <label id="scafOptRow" style="display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px 16px;font-size:.95rem;color:var(--soft,#5d6a74)"><input type="checkbox" id="scafOpt" style="width:17px;height:17px"> Extra scaffolding for this student <span style="opacity:.7">(saved, does nothing yet)</span></label>
   <div class="chips" id="stuChips"></div>
   <div class="panel">
     <div class="trailmap"><svg id="trailSvg" viewBox="0 0 800 540" role="img" aria-label="Winding trail with a landmark every 25 words"></svg></div>
@@ -424,7 +431,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn go big" id="startBtn">Start</button>
       <span style="flex-basis:100%;height:0" aria-hidden="true"></span>   <!-- second line: reports and the practice game -->
       <button class="btn big yellow" id="stuWeekBtn">Print Progress Report and Game Cards</button>
-      <button class="btn" id="pgBtn">Play practice game</button> <button class="btn" id="phBtn">Trail Mix phrases</button>
+      <button class="btn" id="pgBtn">Play practice game</button>
       <button class="btn" id="certBtn" hidden>Print certificate</button>
     </div>
     <div class="row" style="margin-top:14px;gap:6px">
@@ -528,6 +535,8 @@ body.printing-cert #cert{display:flex!important}
     <button class="pmgame" id="pmFairy" hidden><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#b9a2e6"/><ellipse cx="22" cy="26" rx="11" ry="7" transform="rotate(-25 22 26)" fill="#fff" opacity=".85"/><ellipse cx="42" cy="26" rx="11" ry="7" transform="rotate(25 42 26)" fill="#fff" opacity=".85"/><circle cx="32" cy="22" r="6" fill="#ffd9b8"/><path d="M32 28 L22 48 H42z" fill="#e85d9c"/><path d="M48 14l1.6 3.4 3.4.4-2.6 2.4.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.6-2.4 3.4-.4z" fill="#ffe27a"/></svg></span><span><b>Fill the Meadow</b><br>A fairy comes to the meadow for every word you read.</span></button>
     <button class="pmgame" id="pmFairyMsg" hidden><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#9fd8c4"/><rect x="10" y="14" width="44" height="28" rx="6" fill="#fff8e1" stroke="#c9a574" stroke-width="2"/><path d="M22 42l-4 9 12-9z" fill="#fff8e1" stroke="#c9a574" stroke-width="2"/><path d="M18 24h28M18 31h20" stroke="#8a6a1f" stroke-width="3" stroke-linecap="round"/><path d="M50 8l1.6 3.4 3.4.4-2.6 2.4.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.6-2.4 3.4-.4z" fill="#ffc83d"/></svg></span><span><b>Fairy Messages</b><br>A fairy writes you a message. Read it to bring her to the meadow.</span></button>
     <button class="pmgame" id="pmWord"><span class="pmi"><svg class="pmsvg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#8fc277"/><path d="M22 0h20c-4 12 4 20-1 32s3 20-2 32H21c5-12-3-20 2-32S18 12 22 0z" fill="#7cc4ec"/><path d="M27 6c3 3-2 6 1 9M36 40c3 3-2 6 1 9M25 46c2 2-1 4 1 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/><g stroke="#4e2f14" stroke-width="2"><rect x="6" y="14" width="52" height="9" rx="4.5" fill="#8a5a2f"/><rect x="6" y="25" width="52" height="9" rx="4.5" fill="#9b6a3a"/><rect x="6" y="36" width="52" height="9" rx="4.5" fill="#8a5a2f"/></g><g fill="#d9b27a" stroke="#4e2f14" stroke-width="1.6"><circle cx="10.5" cy="18.5" r="3"/><circle cx="53.5" cy="18.5" r="3"/><circle cx="10.5" cy="29.5" r="3"/><circle cx="53.5" cy="29.5" r="3"/><circle cx="10.5" cy="40.5" r="3"/><circle cx="53.5" cy="40.5" r="3"/></g><g fill="#2f6b3a"><path d="M8 52l5-10 5 10z"/><path d="M48 54l5-10 5 10z"/></g></svg></span><span><b>Build a Bridge</b><br>Listen to the word and drag the letters onto the log to spell it.</span></button>
+    <button class="pmgame" id="pmPhrase"><span class="pmi">🥜</span><span><b>Trail Mix phrases</b><br>One minute. Read phrases. The grown-up taps each phrase read right. Beat your best!</span></button>
+    <button class="pmgame" id="pmRow"><span class="pmi">🧭</span><span><b>Right the First Time</b><br>Read rows of 5 words. Take your time and get each one right the first time.</span></button>
   </div>
   <p class="status" id="pmNote"></p>
   <div class="panel" id="pgLinkBox" style="margin-top:14px">
@@ -578,6 +587,38 @@ body.printing-cert #cert{display:flex!important}
     <h2>The meadow is full!</h2>
     <p id="fmEndP"></p>
     <div class="row" style="justify-content:center"><button class="btn go big" id="fmAgain">Play again</button><button class="btn big" id="fmDone">Pick a game</button></div>
+  </div>
+</div>
+</section>
+
+<!-- RIGHT THE FIRST TIME -->
+<section id="pgrow" hidden>
+<div class="wrap" style="padding-top:0">
+  <div class="top"><button class="btn small" id="rgBack">Back</button></div>
+  <h1>Right the First Time</h1>
+  <p class="sub" id="rgSub">A grown-up plays along. Read each row of 5 words. Take your time and look at every sound. A word read right the first time turns green. If a word is missed, check your compass. Tap each sound, read it, and it comes back at the end of the row.</p>
+  <p class="pgh" id="rgStat"></p>
+  <p class="pgh" id="rgCount"></p>
+  <div id="rgRowBox" hidden>
+    <div class="rgrow" id="rgRow"></div>
+    <div class="row pgbtns"><button class="btn big" id="rgNot">Not yet</button></div>
+    <p class="status" style="text-align:center">Grown-up: tap each word that is read right the first time. It turns green. Tap Not yet if the word is not read right.</p>
+  </div>
+  <div id="rgTapBox" hidden>
+    <div id="rgCompassW"><svg id="rgCompass" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="#fffaf0" stroke="#7a4b24" stroke-width="5"/><text x="60" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#7a4b24">N</text><g id="rgNeedle" style="transform-origin:60px 60px"><polygon points="60,26 68,60 52,60" fill="#d4402a"/><polygon points="60,94 68,60 52,60" fill="#8a8a8a"/></g><circle cx="60" cy="60" r="5" fill="#7a4b24"/></svg></div>
+    <div class="rgword" id="rgTapWord"></div>
+    <p class="status" id="rgTapMsg" style="text-align:center">Check your compass. Tap each sound.</p>
+    <div class="rgchips" id="rgChips"></div>
+    <div class="row pgbtns" id="rgTapDone" hidden><button class="btn go big" id="rgTapOk">Read it. Done</button></div>
+  </div>
+  <p class="pgh" id="rgMsg"></p>
+  <div class="row pgbtns" id="rgNextRow" hidden><button class="btn go big" id="rgNext">Next row</button></div>
+  <div class="row pgbtns" id="rgReady"><button class="btn go big" id="rgGo">Start</button></div>
+  <div class="pgwin" id="rgEnd" hidden>
+    <div class="pgburst" aria-hidden="true">&#129517; &#11088; &#129517;</div>
+    <h2 id="rgEndH">Trail done!</h2>
+    <p id="rgEndP"></p><p id="rgHist" class="status"></p>
+    <div class="row" style="justify-content:center"><button class="btn go big" id="rgAgain">Play again</button><button class="btn big" id="rgDone">Done</button></div>
   </div>
 </div>
 </section>
@@ -849,7 +890,7 @@ function esc(t) { const d = document.createElement("div"); d.textContent = t; re
 
 let curId = null, session = null;
 const cur = () => state.students.find(s => s.id === curId);
-function show(id) { for (const s of ["home", "student", "session", "summary", "context", "lmstories", "insights", "gamecards", "pgame", "pgmenu", "pgrace", "pgfairy", "pgphrase", "bword"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function show(id) { for (const s of ["home", "student", "session", "summary", "context", "lmstories", "insights", "gamecards", "pgame", "pgmenu", "pgrace", "pgfairy", "pgphrase", "pgrow", "bword"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 
 // Word entries: st.words[word] = { s: 'known'|'learning'|'pending', days, last, first }
 //   known    = read at the check, or learned and then read right on 2 more days (green)
@@ -1099,7 +1140,7 @@ const WARM = {
   guided: ["Needed sound guidance", ["On the sounds below: \"I say it, we say it, you say it,\" then the word.", "Have the student write the sound after saying it.", "Fade the help over sessions: the sound, then a gesture, then nothing."]]
 };
 function renderScafWarm(st) {
-  const el = $("scafWarm"); el.hidden = !st.scaffold; if (!st.scaffold) return;
+  const el = $("scafWarm"); el.hidden = true; if (true) return;   // OFF for now: the box is saved but does nothing yet. Remove this line to turn the warm-up back on.
   const got = (st.errlog || []).filter(x => WARM[x.t]), recent = got.slice(-SCAF_RECENT);
   if (got.length < SCAF_MIN) { el.innerHTML = `<h3 style="margin:0 0 4px">Warm-up for extra scaffolding</h3><p style="margin:0"><b>Collecting data.</b> ${got.length} of ${SCAF_MIN} answered misses logged so far.</p>`; return; }
   const cnt = t => recent.filter(x => x.t === t).length, top = Math.max(...Object.keys(WARM).map(cnt)), types = Object.keys(WARM).filter(t => cnt(t) === top);
@@ -1538,7 +1579,7 @@ function creditDay(w) {
 const WHY_LABEL = { sounds: "Inaccurate sounds", word: "Inaccurate word", slow: "Slow", guided: "Needed sound guidance", wrong: "Sounded out, incorrectly (earlier label)", guess: "Guessed / impulsive (earlier label)", selfc: "Misread first, then self-corrected (earlier label)" };
 function hideWhy() { $("whyBar").hidden = true; $("whyMain").hidden = false; $("whySnd").hidden = true; }
 function logWhy(st, word, role, slow) {
-  if (!st.scaffold || !["check", "review", "recheck", "anchor"].includes(role)) return hideWhy();
+  if (true || !st.scaffold || !["check", "review", "recheck", "anchor"].includes(role)) return hideWhy();
   (st.errlog = st.errlog || []).push({ d: today(), w: word, role, slow: !!slow, t: null });
   $("whyMain").hidden = false; $("whySnd").hidden = true;
   $("whyQ").innerHTML = `What happened with <b>${esc(word)}</b>? <span style="color:var(--soft,#5d6a74);font-size:.88rem">Tap the first thing that went wrong.</span>`; $("whyBar").hidden = false;
@@ -2341,6 +2382,7 @@ function renderSlowPanel() {
     + rows.map(({ st, words }) => `<p style="margin:10px 0 4px"><b>${esc(st.name)}</b>${words.length ? "" : ": none right now"}</p>` + (words.length ? `<div class="chips">${words.map(w => `<span class="chip a">${esc(w)} · ${st.words[w].slow}</span>`).join("")}</div>` : "")).join("") : "";
 }
 function renderWhyPanel() {
+  $("insWhy").hidden = true; $("insWhy").innerHTML = ""; return;   // OFF for now with the extra scaffolding box. Remove this line to show it again.
   const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).filter(st => st.scaffold || (st.errlog || []).length);
   const T = ["sounds", "word", "slow", "guided"].concat(["wrong", "guess", "selfc"].filter(k => state.students.some(x => (x.errlog || []).some(e => e.t === k))));
   $("insWhy").innerHTML = `<h2>Why words were missed (extra scaffolding)</h2><p style="margin:0 0 8px">For students with the extra scaffolding box checked. After a miss or slow read on a first read, the grown-up taps the first thing that went wrong. Drill misses right after teaching are not asked about.</p>` + (rows.length ? rows.map(st => {
@@ -4777,6 +4819,7 @@ function pgMenu() {
   $("pmWord").hidden = !BRIDGE_ON;
   $("pmCamp").disabled = $("pmWord").disabled = $("pmRace").disabled = $("pmRaceB").disabled = $("pmFairy").disabled = !words.length;
   $("pmFairy").hidden = $("pmFairyMsg").hidden = !st.fairy;
+  $("pmPhrase").hidden = $("pmRow").hidden = HOME_HASH !== undefined;
   $("pmNote").textContent = words.length ? "" : (HOME_HASH === undefined ? "No practice words right now. Check more words on the trail first." : "This link has no words in it. Ask your child's teacher for a new link.");
   if (HOME_HASH === undefined) { $("pgLinkText").value = words.length ? pgHomeUrl(st) : ""; $("pgLinkMsg2").textContent = words.length ? "" : "No practice words right now, so there is no link yet."; }
   show("pgmenu");
@@ -5206,9 +5249,83 @@ $("phGo").onclick = () => {
 $("phNext").onclick = () => { if (ph && ph.running) { ph.lastPts = 0; $("phUndo").disabled = true; phNextPhrase(); } };
 $("phUndo").onclick = phUndo;
 $("phAgain").onclick = () => phStart();
-$("phDone").onclick = () => { if (ph) clearInterval(ph.tick); renderStudent(); show("student"); };
-$("phBack").onclick = () => { if (ph) { ph.running = false; clearInterval(ph.tick); } renderStudent(); show("student"); };
-$("phBtn").onclick = () => { phStart(); show("pgphrase"); };
+$("phDone").onclick = () => { if (ph) clearInterval(ph.tick); pgMenu(); };
+$("phBack").onclick = () => { if (ph) { ph.running = false; clearInterval(ph.tick); } pgMenu(); };
+$("pmPhrase").onclick = () => { phStart(); show("pgphrase"); };
+// ---- Right the First Time: rows of 5 words. A word read right the first time turns green. A miss means a compass check (tap each sound) and the word comes back at the end of the row. Not timed. ----
+const RG_ROWS = 4, RG_W = 5;
+let rg = null;
+function rgPickWords(st) {
+  const ws = Object.keys(st.words), learn = shuffle(ws.filter(w => st.words[w].s === "learning")), known = shuffle(ws.filter(w => st.words[w].s === "known"));
+  let list = learn.slice(0, RG_ROWS * RG_W);
+  for (const w of known) { if (list.length >= RG_ROWS * RG_W) break; list.push(w); }
+  list = shuffle(list); return list.slice(0, Math.floor(list.length / RG_W) * RG_W);
+}
+function rgBest(st) { const l = (st.rowLog || []).map(x => x.n / x.of); return l.length ? Math.max.apply(null, l) : 0; }
+function rgStart() {
+  const st = cur(); if (!st) return;
+  const list = rgPickWords(st), log = st.rowLog || [], last = log.length ? log[log.length - 1] : null, rows = [];
+  for (let i = 0; i < list.length; i += RG_W) rows.push(list.slice(i, i + RG_W));
+  rg = { rows, r: 0, tiles: [], fw: 0, total: list.length, clean: 0, rowMiss: false, best: rgBest(st), last, tap: null };
+  ["rgRowBox", "rgTapBox", "rgNextRow", "rgEnd"].forEach(id => $(id).hidden = true);
+  $("rgSub").hidden = false; $("rgMsg").textContent = ""; $("rgCount").textContent = "";
+  const can = rows.length >= 1; $("rgReady").hidden = !can;
+  $("rgStat").textContent = !can ? "This game needs at least 5 known or practice words." : (last ? `Last time: ${last.n} of ${last.of} words right the first time.` : "First try at this game. Let's see how careful you can be!");
+}
+function rgRowStart() {
+  rg.tiles = rg.rows[rg.r].map(w => ({ w, s: "wait", retry: 0 })); rg.rowMiss = false;
+  $("rgMsg").textContent = ""; $("rgNextRow").hidden = true; $("rgTapBox").hidden = true; $("rgRowBox").hidden = false; rgDraw();
+}
+function rgCurIdx() { return rg.tiles.findIndex(t => t.s === "wait"); }
+function rgDraw() {
+  const c = rgCurIdx();
+  $("rgRow").innerHTML = rg.tiles.map((t, i) => `<button type="button" class="rgt ${t.s}${i === c ? " cur" : ""}${t.retry ? " retry" : ""}" data-i="${i}"${t.s !== "wait" ? " disabled" : ""}>${esc(t.w)}</button>`).join("");
+  $("rgRow").querySelectorAll(".rgt").forEach(b => b.onclick = () => rgRight(+b.dataset.i));
+  $("rgCount").textContent = `Row ${rg.r + 1} of ${rg.rows.length}.  Right the first time: ${rg.fw}`;
+  $("rgNot").disabled = c < 0;
+}
+function rgRight(i) {
+  const t = rg.tiles[i]; if (!t || t.s !== "wait") return;
+  t.s = "ok"; if (!t.retry) rg.fw++;
+  rgAfter();
+}
+function rgAfter() {
+  rgDraw();
+  if (rgCurIdx() >= 0) return;
+  if (!rg.rowMiss) { rg.clean++; $("rgMsg").textContent = "A clean row! All five right the first time."; } else $("rgMsg").textContent = "Row done. Good checking!";
+  $("rgNextRow").hidden = false; $("rgNext").textContent = rg.r + 1 >= rg.rows.length ? "Finish" : "Next row";
+}
+$("rgNot").onclick = () => {
+  const i = rgCurIdx(); if (i < 0 || !rg) return;
+  const t = rg.tiles[i]; if (!t.retry) rg.rowMiss = true;
+  rg.tap = i; const snd = sounds(t.w); let lit = 0;
+  $("rgRowBox").hidden = true; $("rgTapBox").hidden = false; $("rgTapDone").hidden = true; $("rgTapWord").textContent = t.w;
+  $("rgTapMsg").textContent = "Check your compass. Tap each sound. Then read the word."; $("rgNeedle").style.transform = "rotate(-130deg)";
+  $("rgChips").innerHTML = snd.map(s => `<button class="rgchip" type="button">${esc(s)}</button>`).join("");
+  $("rgChips").querySelectorAll(".rgchip").forEach(b => b.onclick = () => { if (b.classList.contains("on")) return; b.classList.add("on"); lit++; $("rgNeedle").style.transform = `rotate(${Math.round(-130 * (1 - lit / snd.length))}deg)`; if (lit >= snd.length) $("rgTapDone").hidden = false; });
+};
+$("rgTapOk").onclick = () => {
+  if (!rg || rg.tap == null) return; const t = rg.tiles[rg.tap]; t.s = "help";
+  if (!t.retry) rg.tiles.push({ w: t.w, s: "wait", retry: 1 });
+  rg.tap = null; $("rgTapBox").hidden = true; $("rgRowBox").hidden = false; rgAfter();
+};
+$("rgGo").onclick = () => { if (!rg || !rg.rows.length) return; $("rgReady").hidden = true; $("rgSub").hidden = true; $("rgStat").textContent = ""; rgRowStart(); };
+$("rgNext").onclick = () => { rg.r++; if (rg.r >= rg.rows.length) rgFinish(); else rgRowStart(); };
+function rgFinish() {
+  const st = cur(), n = rg.fw, of = rg.total, prior = rg.best;
+  if (st) { st.rowLog = st.rowLog || []; st.rowLog.push({ d: today(), n, of, clean: rg.clean, rows: rg.rows.length }); if (st.rowLog.length > 60) st.rowLog.shift(); save(); }
+  ["rgRowBox", "rgTapBox", "rgNextRow"].forEach(id => $(id).hidden = true);
+  const pct = of ? n / of : 0, up = prior && pct > prior + 1e-9;
+  $("rgEndH").textContent = up ? "New best!" : "Trail done!";
+  $("rgEndP").textContent = `${n} of ${of} words right the first time. ${rg.clean} of ${rg.rows.length} rows were clean.` + (prior ? (up ? " That beats your best!" : pct >= prior - 1e-9 ? " That ties your best." : ` Your best is ${Math.round(prior * 100)}%. Can you beat it?`) : " Next time, try to beat that!");
+  const hist = (st && st.rowLog || []).slice(-6).map(x => `${x.n}/${x.of}`);
+  $("rgHist").textContent = hist.length > 1 ? "Your last tries: " + hist.join(", ") : "";
+  $("rgMsg").textContent = ""; $("rgCount").textContent = ""; $("rgStat").textContent = ""; $("rgEnd").hidden = false;
+}
+$("rgAgain").onclick = () => rgStart();
+$("rgDone").onclick = $("rgBack").onclick = () => { pgMenu(); };
+$("pmRow").onclick = () => { rgStart(); show("pgrow"); };
+
 
 // Version B uses the same screen. The word stays up while the child reads it, spells it out loud and reads it again, and one tap on Got it counts it.
 function rcShowWord() {

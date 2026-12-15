@@ -1069,34 +1069,10 @@ const WARM = {
   slow: ["Slow", ["One-minute timed read of words the student already knows. Chart the count and aim for a small gain.", "Reread short phrases that use the slow words.", "Speed drill with sound cards."]],
   guided: ["Needed sound guidance", ["On the sounds below: \"I say it, we say it, you say it,\" then the word.", "Have the student write the sound after saying it.", "Fade the help over sessions: the sound, then a gesture, then nothing."]]
 };
-// Home booster: a link to booster.html (same repo, no student data or name in it) carrying tonight's 3 known and 2 unknown words.
-const HOME_BASE = "https://heathmck-a11y.github.io/wordtrail/booster.html";
-// School booster: the SAME page as the home link, so the activity is identical. "w" is only the internal student id, used to keep each child's story and stickers apart on a shared computer.
-function schoolBooster(st) {
-  const bw = boosterWords(st), msg = $("stuMsg");
-  if (!bw.unk.length || !bw.known.length) { msg.textContent = "No booster yet. It needs at least 1 known word and 1 missed or newly learned word."; return; }
-  const past = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "known" && !bw.known.includes(k) && !bw.unk.includes(k))).slice(0, 12);
-  const q = `?k=${bw.known.map(encodeURIComponent).join(",")}&u=${bw.unk.map(encodeURIComponent).join(",")}${past.length ? `&p=${past.map(encodeURIComponent).join(",")}` : ""}&d=${today()}&w=${encodeURIComponent(st.id)}`;
-  const local = /^https?:/.test(location.protocol) && /github\.io$/.test(location.hostname);
-  window.open((local ? "booster.html" : HOME_BASE) + q, "_blank");
-}
-function homeLink(st) {
-  const out = $("homeLinkOut"), bw = boosterWords(st);
-  if (!bw.unk.length || !bw.known.length) { out.innerHTML = `<span class="status">No link yet. It needs at least 1 known word and 1 missed or newly learned word.</span>`; return; }
-  const past = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "known" && !bw.known.includes(k) && !bw.unk.includes(k))).slice(0, 12);   // words they already know, for the silly sentence
-  const d = today(), url = `${HOME_BASE}?k=${bw.known.map(encodeURIComponent).join(",")}&u=${bw.unk.map(encodeURIComponent).join(",")}${past.length ? `&p=${past.map(encodeURIComponent).join(",")}` : ""}&d=${d}`;
-  out.innerHTML = `<input type="text" readonly id="homeLinkIn" style="width:100%;font:inherit;padding:6px 8px;border:3px solid var(--line);border-radius:10px"><p style="margin:6px 0 0"><b id="homeLinkMsg"></b> Known: ${bw.known.map(esc).join(", ")}. New: ${bw.unk.map(esc).join(", ")}.${past.length ? ` Also available for the silly sentence: ${past.length} more word${past.length === 1 ? "" : "s"} they know.` : ""}</p>`;
-  const inp = $("homeLinkIn"); inp.value = url; inp.select();
-  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false))
-    .then(ok => { $("homeLinkMsg").textContent = ok ? "Link copied." : "Copy the link above."; });
-}
-function boosterHtml(st) {
-  return `<div style="margin-top:12px;padding-top:8px;border-top:2px solid var(--line,#c9d3da)"><p style="margin:0 0 4px">${acqLevel(st) === "lo" ? `<span class="chip r"><b>Booster session (extra practice)</b></span>` : `<b>Booster session</b>`}</p><p class="status" style="margin:0 0 6px">The same activity the family gets: 3 known words, then 2 words still being learned, with a sticker at the end. It opens in a new tab. Nothing is saved back to Word Trail.</p><button class="btn go" type="button" data-boost="1">Start booster</button> <button class="btn" type="button" data-homelink="1">Copy home link</button><div id="homeLinkOut" style="margin-top:8px"></div></div>`;
-}
 function renderScafWarm(st) {
   const el = $("scafWarm"); el.hidden = !st.scaffold; if (!st.scaffold) return;
   const got = (st.errlog || []).filter(x => WARM[x.t]), recent = got.slice(-SCAF_RECENT);
-  if (got.length < SCAF_MIN) { el.innerHTML = `<h3 style="margin:0 0 4px">Warm-up for extra scaffolding</h3><p style="margin:0"><b>Collecting data.</b> ${got.length} of ${SCAF_MIN} answered misses logged so far.</p>` + boosterHtml(st); return; }
+  if (got.length < SCAF_MIN) { el.innerHTML = `<h3 style="margin:0 0 4px">Warm-up for extra scaffolding</h3><p style="margin:0"><b>Collecting data.</b> ${got.length} of ${SCAF_MIN} answered misses logged so far.</p>`; return; }
   const cnt = t => recent.filter(x => x.t === t).length, top = Math.max(...Object.keys(WARM).map(cnt)), types = Object.keys(WARM).filter(t => cnt(t) === top);
   const tally = (arr, key) => { const m = {}; arr.forEach(x => { if (x[key]) m[x[key]] = (m[x[key]] || 0) + 1; }); return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 5); };
   SCAF_DATA = {};
@@ -1104,7 +1080,7 @@ function renderScafWarm(st) {
     const rows = recent.filter(x => x.t === t), sn = tally(rows, "snd"), wd = tally(rows, "w");
     SCAF_DATA[t] = { sn, wd };
     return `<p style="margin:8px 0 2px"><b>${WARM[t][0]}</b> <button class="btn small go" data-wu="${t}" type="button">Start warm-up</button></p><ol style="margin:0 0 4px 20px;padding:0">${WARM[t][1].map(x => `<li>${esc(x)}</li>`).join("")}</ol>` + (sn.length && t !== "slow" ? `<p style="margin:2px 0">Sounds to use: ${sn.map(x => `<span class="chip r">${esc(x)}</span>`).join(" ")}</p>` : "") + (wd.length ? `<p style="margin:2px 0">Words to use: ${wd.map(x => `<span class="chip a">${esc(x)}</span>`).join(" ")}</p>` : "");
-  }).join("") + boosterHtml(st);
+  }).join("");
 }
 // On-screen walkthrough of the warm-up. Steps are built from the student's own missed sounds and words.
 function wuSteps(st, t, sn, wd) {
@@ -1161,8 +1137,6 @@ $("wuNext").onclick = () => {
 $("wuClose").onclick = wuClose;
 $("wuBig").onclick = e => { const p = e.target.closest(".snd"); if (p) p.classList.toggle("lit"); };
 $("scafWarm").onclick = e => {
-  if (e.target.closest("[data-boost]")) { if (cur()) schoolBooster(cur()); return; }
-  if (e.target.closest("[data-homelink]")) { if (cur()) homeLink(cur()); return; }
   const b = e.target.closest("[data-wu]"), st = cur(); if (!b || !st) return;
   const t = b.dataset.wu, d = SCAF_DATA[t] || { sn: [], wd: [] };
   WU = { t, i: 0, steps: wuSteps(st, t, d.sn, d.wd), tick: null }; $("wuOv").hidden = false; wuRender();

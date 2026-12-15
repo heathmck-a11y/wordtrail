@@ -158,6 +158,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 @keyframes bwglow{0%{box-shadow:0 6px 8px rgba(60,40,20,.35)}30%{box-shadow:0 0 28px 10px #ffb830}100%{box-shadow:0 6px 8px rgba(60,40,20,.35)}}
 @keyframes bwspark{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(40deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bwbridge .boot{transition:none}.bwbridge .plank.on{animation:none}.bwlog.bad,.bwlog.good{animation:none}.bwspark{display:none}.bwlog.tofire{animation:none;opacity:0;transition:opacity .8s}}
+.phw{font:inherit;font-size:clamp(1.9rem,7.5vw,3rem);font-weight:700;padding:8px 14px;margin:6px 5px;border:3px solid #7a4b24;border-radius:14px;background:#fffaf0;cursor:pointer;color:inherit}.phw.ok{background:#d6f0dc;border-color:#2f6b3a;color:#1f5a30}
+.phbox{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;min-height:150px;max-width:640px;margin:10px auto;padding:8px;background:#fffaf0;border:3px solid #7a4b24;border-radius:18px}
+.phjar{position:relative;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:0;width:min(100%,330px);height:190px;margin:10px auto;padding:6px 8px;border:4px solid #7a4b24;border-top-width:8px;border-radius:12px 12px 34px 34px;background:linear-gradient(#fffdf6,#f6ead2);overflow:hidden}
+.phjar span{font-size:1.55rem;line-height:1.25;width:2.1rem;text-align:center;animation:phpop .25s ease-out}.phjar span.nb{filter:drop-shadow(0 0 4px #f2b705)}
+@keyframes phpop{from{transform:scale(.3)}to{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.phjar span{animation:none}}
+.phclock{font-size:1.6rem;font-weight:700;text-align:center;margin:4px 0}
 .pgwin{text-align:center;margin-top:14px;padding:16px;border:3px solid #2f6b3a;border-radius:18px;background:#e8f6ee}
 .pgwin h2{margin:6px 0 4px;font-size:1.8rem}.pgburst{font-size:2.2rem;animation:pgpop .8s ease-out}
 @keyframes pgpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
@@ -418,7 +424,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn go big" id="startBtn">Start</button>
       <span style="flex-basis:100%;height:0" aria-hidden="true"></span>   <!-- second line: reports and the practice game -->
       <button class="btn big yellow" id="stuWeekBtn">Print Progress Report and Game Cards</button>
-      <button class="btn" id="pgBtn">Play practice game</button>
+      <button class="btn" id="pgBtn">Play practice game</button> <button class="btn" id="phBtn">Trail Mix phrases</button>
       <button class="btn" id="certBtn" hidden>Print certificate</button>
     </div>
     <div class="row" style="margin-top:14px;gap:6px">
@@ -572,6 +578,29 @@ body.printing-cert #cert{display:flex!important}
     <h2>The meadow is full!</h2>
     <p id="fmEndP"></p>
     <div class="row" style="justify-content:center"><button class="btn go big" id="fmAgain">Play again</button><button class="btn big" id="fmDone">Pick a game</button></div>
+  </div>
+</div>
+</section>
+
+<!-- TRAIL MIX PHRASES -->
+<section id="pgphrase" hidden>
+<div class="wrap" style="padding-top:0">
+  <div class="top"><button class="btn small" id="phBack">Back</button></div>
+  <h1>Trail Mix Phrases</h1>
+  <p class="sub" id="phSub">A grown-up plays along. Read the phrases out loud for 1 minute. Every word in a phrase you read right adds trail mix to the jar. Can you fill it more than last time?</p>
+  <p class="pgh" id="phStat"></p>
+  <div class="phclock" id="phClock" hidden></div>
+  <p class="pgh" id="phCount"></p>
+  <div class="phbox" id="phBox" hidden></div>
+  <div class="row pgbtns" id="phPlay" hidden><button class="btn" id="phNext">Skip</button> <button class="btn quiet" id="phUndo" disabled>Undo last</button></div>
+  <p class="status" id="phHint" hidden style="text-align:center">Grown-up: tap the phrase when every word is read right. It earns 1 point for each word. Tap Skip if it is not read right. Tap Undo last if you tapped by mistake.</p>
+  <div class="row pgbtns" id="phReady"><button class="btn go big" id="phGo">Start</button></div>
+  <div class="phjar" id="phJar" aria-hidden="true"></div>
+  <div class="pgwin" id="phEnd" hidden>
+    <div class="pgburst" aria-hidden="true">🥜 🍇 🍫</div>
+    <h2 id="phEndH">Time!</h2>
+    <p id="phEndP"></p><p id="phHist" class="status"></p>
+    <div class="row" style="justify-content:center"><button class="btn go big" id="phAgain">Play again</button><button class="btn big" id="phDone">Done</button></div>
   </div>
 </div>
 </section>
@@ -820,7 +849,7 @@ function esc(t) { const d = document.createElement("div"); d.textContent = t; re
 
 let curId = null, session = null;
 const cur = () => state.students.find(s => s.id === curId);
-function show(id) { for (const s of ["home", "student", "session", "summary", "context", "lmstories", "insights", "gamecards", "pgame", "pgmenu", "pgrace", "pgfairy", "bword"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function show(id) { for (const s of ["home", "student", "session", "summary", "context", "lmstories", "insights", "gamecards", "pgame", "pgmenu", "pgrace", "pgfairy", "pgphrase", "bword"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 
 // Word entries: st.words[word] = { s: 'known'|'learning'|'pending', days, last, first }
 //   known    = read at the check, or learned and then read right on 2 more days (green)
@@ -5099,6 +5128,88 @@ $("fmNot").onclick = () => {
 $("fmAgain").onclick = () => { fmStart(fm ? fm.mode : "words"); };
 $("fmDone").onclick = () => { pgMenu(); };
 $("fmBack").onclick = () => { pgMenu(); };
+// ---- Trail Mix Phrases: a 1-minute phrase reading game. Not part of the trail. Uses every word the student knows. ----
+// Phrases are 2 to 4 words. Any word that is on the 301-word list must be a word the student knows. Other words are simple decodable words (short vowel, silent e, digraphs, blends).
+const PHRASES = "in the sun|in the box|in the tub|in the mud|in the bed|in the hat|on the log|on the bus|on top of|on the hill|on the run|at the top|at the end|at home|at school|at the house|at the shop|up the hill|up and down|down the hill|down in the mud|over and over|one by one|out of bed|out of the box|out of the sun|out of the way|all of us|all day|all day long|all night long|some of the|most of the|each of us|a lot of fun|a lot of|a little bit|a little more|a little help|one more time|one more|one day|one big pig|the last one|the first one|the next day|the best day|the big dog|the big hill|the big red hen|the little man|the old man|the old dog|the red hen|the white cat|the black cat|the three pigs|a big pig|a big dog|a big red bus|a red hat|a red box|a small box|a small dog|a new hat|a new day|a new name|an old hat|a good book|a good time|a good job|a great day|a great job|a long time ago|a long way|a full box|a hot day|a white cat|a black hat|I can see|I can see you|I can not|I can help|I can run|I can jump|I did it|I did not|I do not know|I have a dog|I have a hat|I have it|I had a nap|I had a cat|I got it|I got a hat|I got a gift|I like it|I like to run|I like to read|I like my dog|I like this book|I want it|I want to go|I want to play|I want to help|I need help|I need a hat|I know you|I know it|I know him|I think so|I thought so|I saw a bug|I saw him|I saw it|I saw the sun|I went home|I came back|I made it|I made a cake|I took it|I found it|I will go|I will help|I will see|I will be there|I was so mad|I was so glad|I was not there|I am glad|I am sad|I am not mad|I am here|I am so big|I must go|I could not|I would like to|may I go|may I come in|may I have it|may I help|can I help|can I go|can I play|can I come|can you see|can you help|can you come|can you run|do you know|do you see|do you want it|do you like it|do you have it|will you help|will you come|would you like|could you help|how are you|how big is it|who are you|who is it|who can help|who has it|what is it|what is that|what is this|what can I do|what a day|where is it|where are you|where is the dog|where did it go|when I was|when we go|when it is time|why not|why is it sad|look at me|look at that|look at this|look up|look down|look out|look for it|look at the sun|come and see|come with me|come back|come home|come in|come on|come to me|come and play|go home|go back|go in|go out|go on|go away|go to bed|go to the top|go and see|run away|run and jump|run to me|run up the hill|get up|get in|get out|get it|get a hat|get the dog|sit down|sit with me|sit on the log|stand up|jump up|jump in|jump on the bed|hop on|hop in|wake up|pick it up|pick me up|pass me the|give me|give it to me|give it back|tell me|tell me more|tell a story|read to me|read a book|read it|my book|this book|that book|the book|my name|my name is|her name|his name|his dog|her dog|her hat|his hat|my mom|my mom and dad|my mother|my family|the family|the people|the man|the men|the children|here we go|here we are|here I am|there you are|there it is|there is a|there was a|let me see|let me in|let me help|let us go|let us play|let us run|yes I can|yes we can|no way|no more|no one|not yet|not now|not me|so much fun|so many|so good|too big|too little|too hot|it is time|it is me|it is not|it is hot|it is big|it is red|it was a|it was fun|it was big|it was hot|he was sad|he was glad|he had a|he had it|he can run|he can see|he said|she said|said the cat|said the dog|said the hen|said the man|we can go|we can see|we can help|we can play|we can not|we are here|we are glad|we have fun|we will see|we will go|we were there|we went in|we got there|we found it|they are here|they were big|they can run|they went home|they had fun|you can do it|you will see|you have to|you are big|you are good|you are here|thank you|good luck|good job|good work|good night|good time|have fun|take a nap|take a look|take me home|take it back|put it on|put it back|put on a hat|help me|help us|help me find it|find it|find me|find the dog|ask me|call me|call the dog|look what I found|see the sun|see the light|see the dog|see the cat|see you|see you at home|the end|in the end|the water|in the water|some water|by the water|a cup of water|as big as|as fast as|as red as|from the top|from me to you|from here|far from home|yes or no|this or that|red or white|up or down|but not me|but I can|but it is not|your hat|your book|is it your dog|if you can|if I can|what if|if we go|if it is hot|about a day|all about me|their dog|their hats|their house|in their box|the other one|each other|the other dog|see them|help them|look at them|tell them|and then|then we sat|then we went home|then it was hot|just a bit|just like me|just one|just in time|into the box|into the mud|go into the den|I have been|it has been fun|we have been there|which one|which is it|which dog|only one|only a bit|only me|the only one|any more|any day|not any|do you have any|these dogs|these hats|these are big|all of these|more than one|more than me|better than me|very big|very hot|very good|very glad|our dog|our house|our hats|in our room|make a cake|make it|make a hat|make a plan|two dogs|two big pigs|two of us|two hats|I can also run|and also|use it|use a cup|use my hat|can I use it|very well|do well|well done|get well|after the game|after that|after school|after lunch|its hat|its nest|right now|the right way|that is right|you are right|right here|because I can|because it is hot|because of you|even me|not even|even now|I should go|you should see|should we go|through the mud|go through it|before bed|before the sun|before we go|off the log|hop off|get off|off we go|around the hill|run around|look around|all around|stand still|sit still|still hot|the same|the same hat|at the same time|such a mess|such fun|such a good day|something big|something red|do something|another one|another day|another cat|another hat|say it|say yes|what did you say|the world|a big world|never run|I never did|never give up|again and again|try again|do it again|see you again|those dogs|those hats|look at those|a place to sit|my place|a new place|part of it|part of the day|the best part|under the bed|under the log|under the sun|for a while|while I run|while we sat|my own hat|my own bed|on my own|every day|every night|every time|every one|last year|next year|this year|a year ago|my life|life is fun|a good life|really big|really good|really fun|set it down|set it up|set the cup|so high|up so high|a high hill|I might go|it might be|you might like it|both of us|both dogs|both of them|without a hat|without me|without help|a few|a few pigs|a few of us|get better|much better|always glad|we always have fun|between us|between the logs|left at home|on the left|show me|show it to me|show and tell|a big show|one thing|a big thing|the last thing|a good thing|for sure|I am sure|sure thing|not sure|very hard|try hard|hard to do|work hard|keep it|keep it up|keep on|no money|some money|a lot of money|free time|for free|set it free|once more|once a day|all at once|just once|live here|we live there|where I live|live and play|my room|a big room|in the room|room to run|a page|this page|the next page|the last page|since then|since I was|since last year|a group|a small group|in a group|please help|please come|please sit|yes please|please let me|a number|the number one|pick a number|the city|a big city|in the city|the old city|my head|on his head|head down|head up|a big head|until then|until we go|a large dog|a large box|very large|enough fun|not enough|big enough|that is enough|today I can|not today|today is fun|today we go|best ever|did you ever|not ever|ever so big|in a line|the line|get in line|a long line|the food|good food|some food|hot food|dog food|my hand|a hand|hand in hand|give me a hand|open it|open the box|open up|open a book|try it|try to run|I will try|try my best|in the air|up in the air|some air|a car|the car|in the car|a red car|get in the car|a real dog|is it real|real food|it is real|side by side|the side|one side|the other side|far away|not far|so far|how far|too far|of course|of course not|yes of course|change it|no change|a change|I can change|not anything|do anything|anything else|the state|a big state|our state|told me|he told me|I told you|told the dog|feel good|feel glad|feel better|feel sad|I feel hot|feel the sun|an important job|so important|someone is here|someone new|call someone|during the day|during the night|during the game|along the way|come along|go along|a game|the game|a fun game|play a game|the big game|a good game|together we can|go together|sit together|play together|all together|nothing at all|do nothing|nothing to do|nothing else|I have seen|have you seen|seen it|a list|the list|my list|make a list|on the list|a kind man|be kind|so kind|a kind dog|this kind|my body|a big body|his body|take care|I care|care for it|even though|though I can not|a special day|very special|something special|a special gift|in order|very soon|see you soon|come soon|as soon as|a word|one word|the word|a new word|say a word|a big word|buy it|buy a cake|buy some food|I will buy|I am done|all done|it is done|not done|done with it|the second one|one second|second place|the country|a big country|in the country|very often|not often|how often|start now|at the start|a good start|start the game|let us start|a young man|a young dog|so young|too young|oh no|oh my|oh yes|oh well|above the hill|above us|up above|heard it|I heard it|have you heard|I have heard|a sound|the sound|a big sound|that sound|a good sound|I am able|able to run|not able|we are able|almost home|almost there|almost done|almost time|the land|on land|a new land|my face|a face|a sad face|a red face|four dogs|four hats|four of us|all four|in front|in front of me|the front|at the front|a point|the point|point at it|no point|I mean it|what do you mean|a mean cat|what else|no one else|someone else|something else|who else|stop it|stop and look|stop and go|do not stop|stop the bus|stop now|bus stop|learn to read|learn a word|learn it|let us learn|the street|on the street|down the street|a long street|write it|write a word|write it down|write my name|write a list|I can write|no problem|a problem|a big problem|not a problem|a small problem|a bad day|not bad|so bad|bad luck|a bad dog|too bad|very bad|everything is fun|do everything|see everything|I did everything|maybe so|maybe not|maybe I can|maybe we can|maybe yes|against the log|against the bed|a good person|one person|each person".split("|");
+const PH_SECS = 60, PH_MIN = 6, PH_PIECES = ["🥜","🍇","🥥","🍫","🍌","🌰","🍒"];
+let ph = null;
+function phEligible(st) {
+  const k = fmKnown(st), list = new Set(WORDS.map(w => w.toLowerCase()));
+  return PHRASES.filter(p => p.split(" ").every(w => !list.has(w) || k.has(w)));
+}
+const phShow = p => p.replace(/^./, c => c.toUpperCase()).replace(/\bi\b/g, "I");
+function phBest(st) { const l = (st.phraseLog || []).map(x => x.n); return l.length ? Math.max.apply(null, l) : 0; }
+function phStart() {
+  const st = cur(); if (!st) return;
+  clearInterval(ph && ph.tick);
+  const pool = phEligible(st), log = st.phraseLog || [], last = log.length ? log[log.length - 1].n : null;
+  ph = { pool, seen: new Set(), n: 0, cur: null, tick: null, running: false, best: phBest(st), last, deadline: 0, done: 0, hit: 0 };
+  $("phSub").hidden = false; $("phClock").hidden = true; $("phBox").hidden = true; $("phPlay").hidden = true; $("phHint").hidden = true; $("phEnd").hidden = true;
+  $("phJar").hidden = false; $("phJar").innerHTML = ""; $("phCount").textContent = "";
+  const can = pool.length >= PH_MIN;
+  $("phReady").hidden = !can;
+  $("phStat").textContent = !can ? `Not enough phrases yet (${pool.length}). This game needs a few more known words.` : (last === null ? "First try. Let's see how many words you can read!" : `Last time: ${last} words. Best: ${ph.best} words.`);
+}
+// Next phrase: favors phrases with words not shown yet in this game, so every known word gets a turn.
+function phNextPhrase() {
+  const unseen = p => p.split(" ").filter(w => !ph.seen.has(w)).length;
+  let best = -1, c = [];
+  ph.pool.forEach(p => { if (p === ph.cur) return; const u = unseen(p) + Math.random() * 1.5; if (u > best) { best = u; c = [p]; } });
+  const p = c[0] || ph.pool[0]; ph.cur = p; p.split(" ").forEach(w => ph.seen.add(w));
+  const box = $("phBox"); box.innerHTML = "";
+  ph.pts = p.split(" ").length; ph.tapped = false;
+  const b = document.createElement("button"); b.className = "phw"; b.type = "button"; b.textContent = phShow(p);
+  b.setAttribute("aria-label", `${phShow(p)}. Tap when read right. ${ph.pts} points.`); b.onclick = () => phTap(b); box.append(b);
+}
+function phJar() {
+  const j = $("phJar"), have = j.children.length;
+  for (let i = have; i < ph.n; i++) { const s = document.createElement("span"); s.textContent = PH_PIECES[i % PH_PIECES.length]; j.append(s); }
+  while (j.children.length > ph.n) j.lastChild.remove();
+}
+function phCountTxt() { $("phCount").textContent = `Words read right: ${ph.n}` + (ph.best && ph.n > ph.best ? "  New best!" : ""); }
+// The grown-up taps the whole phrase when every word is read right. A phrase is worth one point per word.
+function phTap(b) {
+  if (!ph || !ph.running || ph.tapped) return;
+  ph.tapped = true; ph.lastPts = ph.pts; ph.n += ph.pts; b.classList.add("ok"); phCountTxt(); phJar(); $("phUndo").disabled = false;
+  setTimeout(() => { if (ph && ph.running) phNextPhrase(); }, 300);
+}
+function phUndo() {
+  if (!ph || !ph.running || !ph.lastPts) return;
+  ph.n -= ph.lastPts; ph.lastPts = 0; $("phUndo").disabled = true; phCountTxt(); phJar();
+}
+function phClockTick() {
+  const left = Math.max(0, ph.deadline - Date.now());
+  $("phClock").textContent = fmt(left);
+  if (left <= 0) phFinish();
+}
+function phFinish() {
+  if (!ph || !ph.running) return;
+  ph.running = false; clearInterval(ph.tick);
+  const st = cur(); if (st) { st.phraseLog = st.phraseLog || []; st.phraseLog.push({ d: today(), n: ph.n }); if (st.phraseLog.length > 60) st.phraseLog.shift(); save(); }
+  $("phPlay").hidden = true; $("phHint").hidden = true; $("phBox").hidden = true; $("phClock").hidden = true;
+  const j = $("phJar"); [...j.children].forEach((s, i) => { if (ph.best && i >= ph.best) s.classList.add("nb"); });
+  const prior = ph.best, n = ph.n;
+  $("phEndH").textContent = prior && n > prior ? "New best!" : "Time!";
+  $("phEndP").textContent = n === 0 ? "Let's try again." : `You read ${n} words and filled the jar with trail mix.` + (prior ? (n > prior ? ` Your best was ${prior}.` : n === prior ? ` That ties your best of ${prior}.` : ` Your best is ${prior}. Can you beat it?`) : " Next time, try to beat that!");
+  const hist = (st && st.phraseLog || []).slice(-6).map(x => x.n);
+  $("phHist").textContent = hist.length > 1 ? "Your last tries: " + hist.join(", ") : "";
+  $("phEnd").hidden = false; $("phStat").textContent = "";
+}
+$("phGo").onclick = () => {
+  if (!ph) return;
+  ph.running = true; ph.n = 0; ph.lastPts = 0; ph.seen = new Set(); $("phJar").innerHTML = ""; $("phUndo").disabled = true;
+  $("phReady").hidden = true; $("phSub").hidden = true; $("phStat").textContent = ph.best ? `Beat ${ph.best}!` : "";
+  $("phClock").hidden = false; $("phBox").hidden = false; $("phPlay").hidden = false; $("phHint").hidden = false;
+  phNextPhrase(); phCountTxt();
+  ph.deadline = Date.now() + PH_SECS * 1000; phClockTick(); ph.tick = setInterval(phClockTick, 250);
+};
+$("phNext").onclick = () => { if (ph && ph.running) { ph.lastPts = 0; $("phUndo").disabled = true; phNextPhrase(); } };
+$("phUndo").onclick = phUndo;
+$("phAgain").onclick = () => phStart();
+$("phDone").onclick = () => { if (ph) clearInterval(ph.tick); renderStudent(); show("student"); };
+$("phBack").onclick = () => { if (ph) { ph.running = false; clearInterval(ph.tick); } renderStudent(); show("student"); };
+$("phBtn").onclick = () => { phStart(); show("pgphrase"); };
+
 // Version B uses the same screen. The word stays up while the child reads it, spells it out loud and reads it again, and one tap on Got it counts it.
 function rcShowWord() {
   const w = rc.cur, el = $("rcWord");

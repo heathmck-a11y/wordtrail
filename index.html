@@ -370,6 +370,7 @@ body.printing-cert #cert{display:flex!important}
       <button class="btn go" id="addBtn">Add student</button>
     </div>
     <p class="status" id="homeNote"></p>
+    <div class="panel" id="backupNag" hidden style="background:#fff6dc;border-color:#e3c866"><p style="margin:0 0 8px" id="backupNagTxt"></p><div class="row"><button class="btn small go" id="backupNagSave" type="button">Save backup file</button> <button class="btn small" id="backupNagLater" type="button">Remind me in 3 days</button></div></div>
     <div id="stuList"></div>
     <p class="status" id="stuEmpty">No students yet. Add one above.</p>
   </div>
@@ -944,6 +945,24 @@ function counts(st) {
 // ====================================================================
 // HOME
 // ====================================================================
+// Backup reminder: after 14 days without a saved backup file, the home screen asks for one. The dates are kept apart from the student list, so restoring a file does not overwrite them.
+const BK_DAYS = 14;
+const bkGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const bkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const bkDaysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00") - Date.parse(a + "T00:00:00")) / 86400000);
+function renderBackupNag() {
+  const el = $("backupNag"); if (!el) return; el.hidden = true;
+  if (!state.students.length) return;
+  const t = today(), last = bkGet("wordtrailBackupAt");
+  if (!last && !bkGet("wordtrailBackupBase")) bkSet("wordtrailBackupBase", t);   // first time seen with students: the 14 days start now
+  const ref = last || bkGet("wordtrailBackupBase") || t, snooze = bkGet("wordtrailBackupSnooze");
+  if (!(bkDaysBetween(ref, t) >= BK_DAYS) || (snooze && t < snooze)) return;
+  const d = bkDaysBetween(ref, t);
+  $("backupNagTxt").textContent = last ? `It has been ${d} days since your last backup file. Save one so your students' progress is safe.` : `You have not saved a backup file yet (${d} days of use). Save one so your students' progress is safe.`;
+  el.hidden = false;
+}
+$("backupNagSave").onclick = () => $("backupSave").onclick();
+$("backupNagLater").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 3); bkSet("wordtrailBackupSnooze", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")); renderBackupNag(); };
 function renderHome() {
   const list = $("stuList"); list.innerHTML = ""; $("homeNote").textContent = "";
   $("stuEmpty").hidden = state.students.length > 0;
@@ -981,6 +1000,7 @@ function renderHome() {
     row.onclick = () => { curId = st.id; renderStudent(); show("student"); };
     list.appendChild(row);
   });
+  renderBackupNag();
 }
 function addStudent() {
   const name = $("newName").value.trim(); if (!name) { $("newName").focus(); return; }
@@ -994,7 +1014,7 @@ $("backupSave").onclick = () => {
     const blob = new Blob([JSON.stringify(state)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `word-trail-backup-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    $("backupMsg").textContent = "Backup file saved. Look in your Downloads folder.";
+    $("backupMsg").textContent = "Backup file saved. Look in your Downloads folder."; bkSet("wordtrailBackupAt", today()); renderBackupNag();
   } catch (e) { $("backupMsg").textContent = "Saving a file didn't work here. Try opening Word Trail in a regular browser tab."; }
 };
 $("backupRestore").onclick = () => { $("backupFile").value = ""; $("backupFile").click(); };
@@ -1008,7 +1028,7 @@ $("backupFile").onchange = () => {
       let ok = true;
       try { ok = confirm(`Restore ${d.students.length} student(s) from this backup? This replaces everything currently in the app.`); } catch (e) {}
       if (!ok) { $("backupMsg").textContent = "Nothing was changed."; return; }
-      state = migrateList(d); save(); renderHome(); $("backupMsg").textContent = `Restored ${d.students.length} student(s).`;
+      state = migrateList(d); save(); bkSet("wordtrailBackupAt", today()); renderHome(); $("backupMsg").textContent = `Restored ${d.students.length} student(s).`;
     } catch (e) { $("backupMsg").textContent = "That file isn't a Word Trail backup. Choose the backup file you saved."; }
   };
   r.readAsText(f);
@@ -1406,26 +1426,13 @@ $("pgAgain").onclick = pgStart;
 
 // Total times a student has used the app. Students from before this count existed start at their number of practice days.
 const timesUsed = st => Math.max(st.sessions || 0, (st.pdates || []).length);
-// Booster session (extra scaffolding only): 3 known words, then 2 words still being learned. No warm-up review, no new words.
-// The 2 words: missed words not learned yet first, then words learned earlier today.
-function boosterWords(st) {
-  const w = st.words, pend = Object.keys(w).filter(k => w[k].s === "pending"), today1 = Object.keys(w).filter(k => w[k].s === "learning" && w[k].days === 0 && w[k].last === today());
-  const unk = shuffle([...pend]).concat(shuffle(today1)).slice(0, 2);
-  const known = shuffle(Object.keys(w).filter(k => w[k].s === "known" && !unk.includes(k))).slice(0, 3);
-  return { unk, known };
-}
-function startSession(booster) {
+function startSession() {
   const st = cur(); if (!st) return;
-  let bw = null;
-  if (booster) {
-    bw = boosterWords(st);
-    if (!bw.unk.length) { $("stuMsg").textContent = "No missed or newly learned words to practice right now, so no booster."; return; }
-    if (fillerPool(bw.unk).length < MIN_ANCHORS) { $("stuMsg").textContent = `A booster needs at least ${MIN_ANCHORS} known or practicing words besides the ones being learned.`; return; }
-  } else st.sessions = timesUsed(st) + 1;   // every time the student hits the trail, for the report
+  st.sessions = timesUsed(st) + 1;   // every time the student hits the trail, for the report
   st.pdates = st.pdates || []; if (!st.pdates.includes(today())) st.pdates.push(today());
   st.ptimes = st.ptimes || {}; st.ptimes[today()] = Date.now();
   st.lastAt = Date.now();   // moves the student to the bottom of the home list
-  session = { queue: bw ? bw.known.map(word => ({ word, role: "anchor" })) : [], booster: !!bw, boosterWords: bw ? bw.unk : [], boosterRan: false, run: null, cur: null, modal: null, warmDone: !!bw, pendingRuns: 0, skip: [],
+  session = { queue: [], run: null, cur: null, modal: null, warmDone: false, pendingRuns: 0, skip: [],
     endAt: Date.now() + (state.minutes || DEFAULT_MINUTES) * 60000, timeUp: false, paused: false, pausedAt: 0, startIdx: st.nextIdx, startPts: pointsOf(st), startBoot: bootAt(st),
     stars: 0, checked: 0, checkedYes: 0, checkedNo: 0, group: [], relearn: {}, rechecked: [], recheckMissed: [], teachQ: [], learned: [], mastered: [], reviewed: 0, reviewMissed: [], anchorMissed: [], aborted: [], slow: [], checkedSlow: 0, shownAt: 0, undo: [] };
   $("pauseOv").hidden = true; show("session"); startTimer(); nextCard();
@@ -1457,7 +1464,7 @@ function startRun(words) {
   words.forEach(w => { S.run.words[w] = { ok: 0, misses: 0, done: false }; });
   S.queue = [];
   S.queue = buildRound();
-  if (!S.booster) { const a = cur().acq = cur().acq || {}; a[today()] = a[today()] || {}; }   // a teaching day, even if no word gets finished. A booster never starts one.
+  { const a = cur().acq = cur().acq || {}; a[today()] = a[today()] || {}; }   // a teaching day, even if no word gets finished.
   return true;
 }
 // Puts a card back after `gap` cards, adding known-word cards if the queue is too short.
@@ -1474,7 +1481,7 @@ function insertCard(card, gap) {
 function finishWord(w) {
   const S = session, e = cur().words[w];
   e.s = "learning"; e.days = 0; e.last = today(); S.learned.push(w); S.run.words[w].done = true;
-  { const a = cur().acq = cur().acq || {}; if (!S.booster || (a[today()] && w in a[today()])) (a[today()] = a[today()] || {})[w] = null; }   // for the acquisition rate. A booster adds no new words to it.
+  { const a = cur().acq = cur().acq || {}; (a[today()] = a[today()] || {})[w] = null; }   // for the acquisition rate.
   S.queue = S.queue.filter(c => !(c.role === "target" && c.word === w)); giveWordPts(e, 1); save();
 }
 function dropWord(w) {
@@ -1509,22 +1516,11 @@ function nextCard() {
   S.modal = null;
   if (!S.timeUp && !S.paused && Date.now() >= S.endAt) S.timeUp = true;
   // Time is up: stop after the card the student just had. A word still being practiced stays red and comes back next session.
-  if (S.timeUp) { if (S.run && !S.booster) abortRun(); return endSession(); }
+  if (S.timeUp) { if (S.run) abortRun(); return endSession(); }
   if (S.queue.length) { S.cur = S.queue.shift(); return renderSession(); }
   if (S.run) {
     if (liveWords().length) { S.queue = buildRound(); S.cur = S.queue.shift(); return renderSession(); }
     S.run = null;
-  }
-  if (S.booster) {   // known words are done: practice the 2 words, then stop
-    if (!S.boosterRan) {
-      S.boosterRan = true; const g = S.boosterWords;
-      if (g.length && startRun(g)) {
-        S.teachQ = g.slice(1);
-        S.modal = { type: "teach", word: g[0], run: !S.teachQ.length, title: "Booster word" };
-        S.cur = S.queue[0]; return renderSession();
-      }
-    }
-    return endSession();
   }
   if (!S.warmDone) {
     S.warmDone = true;
@@ -1750,7 +1746,7 @@ function endSession(early) {
     e.t = Date.now(); e.pts += add; (S.mastered || []).forEach(w => { if (!e.mastered.includes(w)) e.mastered.push(w); }); (S.learned || []).forEach(w => { if (!e.learned.includes(w)) e.learned.push(w); });
     st.log = st.log.slice(-60); }
   save();
-  $("sumWho").textContent = `${st.name}, ${today()}. ${S.booster ? "Booster done!" : "Nice hiking!"}`;
+  $("sumWho").textContent = `${st.name}, ${today()}. Nice hiking!`;
   const li = (label, arr) => arr.length ? `<li><b>${label}</b> ${arr.map(esc).join(", ")}</li>` : "";
   $("sumList").innerHTML =
     `<li><b>Points earned today:</b> ${pointsOf(st) - (S.startPts || 0)} (${pointsOf(st)} of ${totalPts(st)} on the trail)</li>` +

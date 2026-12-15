@@ -31,6 +31,8 @@ input.t{width:100%;font:inherit;font-size:1.3rem;padding:10px 12px;border:3px so
 .silly .b{color:#17653a;font-weight:800;border-bottom:4px solid #7ed0a0}.silly .p{color:#1f5f9a;font-weight:700}.silly .c{color:#6b2fa0;font-weight:800}
 button.pick{font-size:1.2rem;min-width:100px;padding:12px 14px}.em{font-size:3rem;line-height:1.2}
 button:disabled{opacity:.45;cursor:default}
+.pw{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;margin:0 .08em;line-height:1.1}.pw i{font-style:normal;font-size:1.25em;line-height:1.15}
+.rb{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border:4px solid var(--line);border-radius:12px;font-size:2rem;font-weight:800;visibility:hidden}.rb.right{visibility:visible;color:#17803f;border-color:#17803f;background:#e6f6ec}.rb.wrong{visibility:visible;color:#d12a2a;border-color:#d12a2a;background:#fdeaea}
 [hidden]{display:none!important}
 </style></head><body><main id="app"></main>
 <script>
@@ -96,9 +98,9 @@ const ADJS = ["fuzzy", "tiny", "giant", "sparkly", "wobbly", "sleepy", "bouncy",
 // describing word, {A} character, {F} food, {P} place, {E} friend, {T} thing, {S} he or she. Every version fits after any version of the beat before it.
 const BEATS = [
   { pick: "animal", a: ["Once there was a {A}.", "One day, a {A} woke up in the sun.", "A {A} came out of the house and said, \"What a good day!\"", "There was a {A} who liked to play.", "In a town by the water, a {A} had a little house."],
-    b: ["{S} had so many things to do.", "{S} was very happy, but {S} wanted more.", "It was a good day and {S} could not stay in.", "{S} looked up and said, \"I want to go out!\"", "{S} came out and saw the sun.", "Then {S} had an idea."] },
+    b: ["{S} had so many things to do.", "{S} was very happy, but {S} wanted more.", "It was a good day and {S} could not stay in.", "{S} looked up and said, \"I want to go out!\"", "{S} came out and saw the sun.", "{S} was ready for the day."] },
   { pick: "food", a: ["The {A} was hungry.", "Soon the {A} was very hungry.", "But {S} was hungry, and {S} wanted a {F}.", "{S} said, \"I want a {F}!\"", "Oh, how the {A} wanted a {F}!"],
-    b: ["{S} did not have one.", "But there was no {F} in the house.", "{S} looked in the box, but it was not there.", "A {F} would be the best thing of all.", "{S} had to go and find one."] },
+    b: ["{S} did not have a {F}.", "But there was no {F} in the house.", "{S} looked in the box, but the {F} was not there.", "A {F} would be the best thing of all.", "{S} had to go and find a {F}."] },
   { pick: "place", a: ["So the {A} went to the {P}.", "{S} came up to the {P} and looked all around.", "The {A} ran to the {P} as fast as {S} could.", "Next, {S} went down to the {P} to look for a {F}.", "At last the {A} got to the {P}."],
     b: ["There was so much to see.", "{S} could not see a {F}, but {S} did not stop.", "{S} looked here and there.", "It was a big {P}, and {S} was a little tired.", "Then {S} heard a sound."] },
   { pick: "friend", a: ["A {E} came out and said, \"Hello!\"", "Just then, a {E} came up to the {A}.", "Who was it? It was a {E}!", "Then {S} saw a {E}."],
@@ -111,6 +113,8 @@ const STORY_KEY = "nightlyBoostStory2" + SFX, STORY_NIGHTS = 5;
 function loadStory() { try { const o = JSON.parse(localStorage.getItem(STORY_KEY) || "null"); return o && Array.isArray(o.pieces) ? o : null; } catch (e) { return null; } }
 function saveStory(o) { try { localStorage.setItem(STORY_KEY, JSON.stringify(o)); } catch (e) {} }
 let ST = null, PR = null;
+// Words allowed in the story even if the child has not been taught them. Everything else in a story part must come from the child's own words (tonight's and past), or be the animal, food, place, friend or thing they picked.
+const ALLOWED = new Set(["a", "an", "the", "and", "to", "was", "it", "is", "in", "of", "he", "she"]);
 const wordsOf = t => (t.match(/[A-Za-z']+/g) || []).map(w => w.toLowerCase());
 function fillText(t, v) {
   t = t.replace(/\{A\}/g, v.animal).replace(/\{F\}/g, v.food || "").replace(/\{P\}/g, v.place || "").replace(/\{E\}/g, v.friend || "").replace(/\{T\}/g, v.thing || "").replace(/\{S\}/g, v.pro);
@@ -121,7 +125,91 @@ function html(text, v, tonight, past) {
   const child = new Set([v.animal, v.food, v.place, v.friend, v.thing].filter(Boolean));
   return text.replace(/[A-Za-z']+|[^A-Za-z']+/g, m => { if (!/^[A-Za-z']/.test(m)) return esc(m); const l = m.toLowerCase(); return child.has(l) ? `<span class="c">${m}</span>` : tonight.has(l) ? `<span class="b">${m}</span>` : past.has(l) ? `<span class="p">${m}</span>` : m; });
 }
+// Could it happen? A few short sentences. The child reads each one and taps Yes (it could happen) or No (it couldn't).
+// Words in a sentence come from: the child's own words (tonight's and past), the few ALLOWED words, animal names (with a picture above), and decodable words: CVC, VCe (silent e), blends and digraphs.
+const ANI = {
+  dog: ["🐶", ["run", "sit", "nap", "dig", "beg", "jump", "swim", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  cat: ["🐱", ["nap", "sit", "run", "hop", "hide", "jump", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  pig: ["🐷", ["run", "nap", "dig", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  fish: ["🐟", ["dive", "swim"], ["run", "hop", "mop", "zip", "shop", "chop"]],
+  bird: ["🐦", ["hop", "sit", "nap", "flap", "sing"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  frog: ["🐸", ["hop", "sit", "nap", "hide", "dive", "jump", "swim"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  duck: ["🦆", ["sit", "nap", "dive", "swim", "flap"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  cow: ["🐮", ["sit", "nap", "run", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  bee: ["🐝", ["hum", "sit"], ["mop", "zip", "bake", "shop"]],
+  hen: ["🐔", ["sit", "nap", "run", "hop", "flap", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  bear: ["🐻", ["nap", "sit", "run", "dig", "hide", "swim", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]],
+  fox: ["🦊", ["run", "dig", "hide", "nap", "jump", "rest"], ["mop", "zip", "mix", "bake", "shop", "chop"]]
+};
+const S3 = { run: "runs", hop: "hops", sit: "sits", nap: "naps", dig: "digs", beg: "begs", hum: "hums", mop: "mops", zip: "zips", mix: "mixes", bake: "bakes", hide: "hides", dive: "dives", jump: "jumps", swim: "swims", flap: "flaps", sing: "sings", rest: "rests", shop: "shops", chop: "chops" };
+const IN_T = { pig: ["mud", "pen"], hen: ["pen", "nest"], frog: ["log", "mud", "lake", "pond"], duck: ["mud", "lake", "pond"], fish: ["lake", "pond"], bee: ["hive"], bear: ["cave", "den"], fox: ["den"], cat: ["bed"], dog: ["bed"], bird: ["nest"] };
+const IN_F = { cow: ["cup", "pan", "pot", "cake", "nest", "dish"], pig: ["cup", "pan", "pot", "cake", "nest", "drum"], dog: ["cup", "pot", "cake", "nest"], cat: ["cup", "pan", "cake", "dish"], fish: ["bed", "pan", "nest"], frog: ["cup", "pan", "cake", "dish"], bird: ["cup", "pan", "cake", "dish"], bear: ["cup", "pan", "nest"], fox: ["cup", "pot", "dish"] };
+const PIN_T = ["bed", "tub", "tent"], PIN_F = ["cup", "pan", "pot", "cake", "dish", "drum", "nest"];   // for "He is in the ..." and "She is in the ..."
+const pic = (w, e) => ({ w, e }), plain = w => ({ w }), cvc = w => ({ w, cvc: 1 });
+function sentenceBank() {
+  const out = [], push = (toks, truth, frame, noun) => out.push({ toks, truth, frame, noun, need: toks.filter(t => !t.e && !t.cvc).map(t => t.w.toLowerCase()).filter(w => !ALLOWED.has(w)) });
+  Object.keys(ANI).forEach(n => {
+    const [em, tv, fv] = ANI[n];
+    [[tv, true], [fv, false]].forEach(([vs, truth]) => vs.forEach(v => {
+      push([plain("The"), pic(n, em), cvc(S3[v])], truth, "the-s", n);
+      push([plain("A"), pic(n, em), cvc(S3[v])], truth, "a-s", n);
+      push([plain("The"), pic(n, em), plain("can"), cvc(v)], truth, "the-can", n);
+      push([plain("A"), pic(n, em), plain("can"), cvc(v)], truth, "a-can", n);
+      push([plain("My"), pic(n, em), plain("can"), cvc(v)], truth, "my-can", n);
+    }));
+    [[IN_T[n] || [], true], [IN_F[n] || [], false]].forEach(([ps, truth]) => ps.forEach(p => {
+      push([plain("The"), pic(n, em), plain("is"), plain("in"), plain("the"), cvc(p)], truth, "is-in", n);
+      push([plain("The"), pic(n, em), plain("was"), plain("in"), plain("the"), cvc(p)], truth, "was-in", n);
+    }));
+  });
+  ["He", "She"].forEach(p => [[PIN_T, true], [PIN_F, false]].forEach(([ps, truth]) => ps.forEach(pl => push([plain(p), plain("is"), plain("in"), plain("the"), cvc(pl)], truth, "pro-in", p))));
+  return out;
+}
+const SENT_N = 3;   // how many sentences per night (half true, half false)
+// Words that are not plain short-vowel CVC: silent e, digraphs, blends. A night uses at most one of them, so most words are simple CVC.
+const FANCY = new Set(["hide", "bake", "dive", "lake", "cave", "cake", "hive", "hides", "bakes", "dives", "jump", "swim", "flap", "sing", "rest", "jumps", "swims", "flaps", "sings", "rests", "nest", "pond", "tent", "drum", "shop", "chop", "dish", "shops", "chops"]);
+function pickSentences() {
+  const W = new Set(K.concat(U, PAST).map(w => w.toLowerCase())), tonight = new Set(K.concat(U).map(w => w.toLowerCase())), unk = new Set(U.map(w => w.toLowerCase()));
+  const ok = sentenceBank().filter(s => s.need.every(w => W.has(w)));
+  ok.forEach(s => { s.fancy = s.toks.some(t => t.cvc && FANCY.has(t.w)); let sc = s.fancy ? -1.2 : 0; s.toks.forEach(t => { if (t.e) return; const l = t.w.toLowerCase(); if (unk.has(l)) sc += 2; else if (tonight.has(l)) sc += 1.4; else if (W.has(l)) sc += 0.5; }); s.sc = sc + Math.random() * 1.6; });
+  ok.sort((a, b) => b.sc - a.sc);
+  const picked = [], nouns = new Set(), perFrame = {};
+  const grp = x => /-in$/.test(x.frame) ? "in" : x.frame;
+  const take = truth => { const s = ok.find(x => x.truth === truth && !nouns.has(x.noun) && !(x.fancy && picked.some(q => q.fancy)) && (perFrame[grp(x)] || 0) < (grp(x) === "in" ? 2 : 3) && !picked.includes(x)); if (!s) return false; picked.push(s); nouns.add(s.noun); perFrame[grp(s)] = (perFrame[grp(s)] || 0) + 1; return true; };
+  for (let i = 0; i < SENT_N; i++) if (!take(i % 2 === 0)) take(i % 2 !== 0);
+  return shuffle(picked);
+}
+function renderSentence(s) {
+  const tonight = new Set(K.concat(U).map(w => w.toLowerCase())), past = new Set(PAST.map(w => w.toLowerCase()));
+  return s.toks.map((t, i) => {
+    let w = t.w; if (i === 0) w = w[0].toUpperCase() + w.slice(1); if (i === s.toks.length - 1) w += ".";
+    if (t.e) return `<span class="pw"><i>${t.e}</i>${esc(w)}</span>`;
+    const l = t.w.toLowerCase(); return tonight.has(l) ? `<span class="b">${esc(w)}</span>` : past.has(l) ? `<span class="p">${esc(w)}</span>` : esc(w);
+  }).join(" ");
+}
+let SQ = [], SI = 0;
+function sentences() {
+  SQ = pickSentences(); SI = 0;
+  if (!SQ.length) return final();
+  app.innerHTML = `<h1>Could it happen?</h1><p>Read each sentence out loud. Tap <b>Yes</b> if it could really happen. Tap <b>No</b> if it couldn't.</p><div class="note"><b>Grown-up:</b> a picture is shown above each animal name. The other words are words they know or simple sounding-out words (short vowel words, silent e words, blends and digraphs). Help if needed. The reading is the practice.</div><p></p><button class="go big" id="sgo">Go!</button>`;
+  document.getElementById("sgo").onclick = sentence;
+}
+function sentence() {
+  if (SI >= SQ.length) return final();
+  const s = SQ[SI], dots = SQ.map((_, i) => `<i class="${i <= SI ? "on" : ""}"></i>`).join("");
+  app.innerHTML = `<div class="dots">${dots}</div><div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap"><div class="silly" style="text-align:center;margin:12px 0">${renderSentence(s)}</div><span id="sbox" class="rb" aria-hidden="true"></span></div><div class="row" id="sbtn"><button class="go big" id="cy">Yes</button><button class="no big" id="cn">No</button></div><p id="sres" style="min-height:2.6em;font-weight:700"></p><p class="small" style="margin:0 0 10px"><b style="color:#17653a">Green</b> = tonight's words. <b style="color:#1f5f9a">Blue</b> = other words you know.</p><button id="snx" hidden class="go">Next</button>`;
+  const ans = yes => {
+    document.getElementById("cy").disabled = document.getElementById("cn").disabled = true;
+    const r = document.getElementById("sres"); r.textContent = (yes === s.truth ? (yes ? "Yes! That could happen." : "Right! That couldn't happen.") : (s.truth ? "Not quite. That could happen." : "Not quite. That couldn't happen.")); r.style.color = yes === s.truth ? "#17653a" : "#9a4b00";
+    const bx = document.getElementById("sbox"), right = yes === s.truth; bx.textContent = right ? "✔" : "✖"; bx.className = "rb " + (right ? "right" : "wrong");
+    const n = document.getElementById("snx"); n.hidden = false; n.onclick = () => { SI++; sentence(); };
+  };
+  document.getElementById("cy").onclick = () => ans(true); document.getElementById("cn").onclick = () => ans(false);
+}
 function finish() {
+  addSticker(); return sentences();
+}
+function storyFinish() {   // old story prize, no longer used
   addSticker();
   let o = loadStory(); if (o && o.pieces.length && o.pieces[o.pieces.length - 1].d === D) o.pieces.pop();   // same night again: redo it
   if (!o || o.pieces.length >= STORY_NIGHTS || (o.pieces.length && !o.animal)) o = { pieces: [] };
@@ -139,13 +227,14 @@ function finish() {
 }
 function build() {
   const b = BEATS[PR.beat], v = ST, tonight = new Set(K.concat(U).map(w => w.toLowerCase())), past = new Set(PAST.map(w => w.toLowerCase())), unk = new Set(U.map(w => w.toLowerCase()));
-  const startsOk = STARTERS.filter(w => tonight.has(w)); let best = null, bs = -1;
+  const startsOk = STARTERS.filter(w => tonight.has(w)); let best = null, bs = -Infinity;
   b.a.forEach(a => b.b.forEach(bb => {
     for (const st of [null].concat(startsOk)) {
       let A = fillText(a, v), B = fillText(bb, v);
       if (st) { if (/^(then|so|now|but|and|oh|well|soon|next)\b/i.test(B)) continue; B = st[0].toUpperCase() + st.slice(1) + (st === "oh" || st === "well" ? ", " : " ") + B[0].toLowerCase() + B.slice(1); }
       const text = A + " " + B, used = new Set(wordsOf(text));
-      let sc = 0; used.forEach(w => { if (unk.has(w)) sc += 1.5; else if (tonight.has(w)) sc += 1; else if (past.has(w)) sc += 0.4; });
+      let sc = 0; const picks = new Set([v.animal, v.food, v.place, v.friend, v.thing].filter(Boolean)); used.forEach(w => { if (!unk.has(w) && !tonight.has(w) && !past.has(w) && !ALLOWED.has(w) && !picks.has(w)) sc -= 5; });
+      used.forEach(w => { if (unk.has(w)) sc += 1.5; else if (tonight.has(w)) sc += 1; else if (past.has(w)) sc += 0.4; });
       sc += Math.random() * 0.6; if (sc > bs) { bs = sc; best = text; }
     }
   }));

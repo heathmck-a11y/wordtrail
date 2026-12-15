@@ -53,7 +53,7 @@ function getStickers() { try { return JSON.parse(localStorage.getItem(KEY) || "[
 function addSticker() { let a = getStickers(); if (!a.includes(D)) { a.push(D); try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} } return a; }
 const app = document.getElementById("app");
 let Q = [], cur = null, total = 0, done = 0, miss = {};
-const UNK_READS = 5;   // reads of each new word. Known words come first, then back in between the new-word rounds.
+const UNK_READS = 3;   // reads of each new word. Known words come first, then back in between the new-word rounds.
 function start() {
   Q = shuffle(K).map(w => ({ w })); let prev = null, kmix = [];
   for (let r = 0; r < UNK_READS; r++) {
@@ -65,7 +65,7 @@ function start() {
 }
 function welcome() {
   if (!K.length && !U.length) { app.innerHTML = `<h1>Nightly Boost</h1><p>This link is missing its words. Please ask the teacher to send it again.</p>`; return; }
-  app.innerHTML = `<h1>Nightly Boost</h1><p>Five short words. About 5 minutes.</p>
+  app.innerHTML = `<h1>Nightly Boost</h1><p>Five short words. About 3 minutes.</p>
   <div class="note"><b>For the grown-up:</b> Show your child each word. Tap <b>Yes</b> only if they read it right away without sounding it out first. Tap <b>No</b> if they sounded it out, got it wrong, or waited a long time. If you tap No, the screen shows what to say.</div>
   <p></p><button class="go big" id="go">Start</button>`;
   document.getElementById("go").onclick = start;
@@ -207,7 +207,7 @@ function sentence() {
   document.getElementById("cy").onclick = () => ans(true); document.getElementById("cn").onclick = () => ans(false);
 }
 function finish() {
-  addSticker(); return sentences();
+  addSticker(); return final();   // practice, then the night's sticker. (The sentence game and story code below are no longer used.)
 }
 function storyFinish() {   // old story prize, no longer used
   addSticker();

@@ -1091,7 +1091,7 @@ function homeLink(st) {
     .then(ok => { $("homeLinkMsg").textContent = ok ? "Link copied." : "Copy the link above."; });
 }
 function boosterHtml(st) {
-  return `<div style="margin-top:12px;padding-top:8px;border-top:2px solid var(--line,#c9d3da)"><p style="margin:0 0 4px"><b>Booster session</b>${acqLevel(st) === "lo" ? ` <span class="chip r">Suggested: below the group average</span>` : ""}</p><p class="status" style="margin:0 0 6px">The same activity the family gets: 3 known words, then 2 words still being learned, with the sticker and story at the end. It opens in a new tab. Nothing is saved back to Word Trail.</p><button class="btn go" type="button" data-boost="1">Start booster</button> <button class="btn" type="button" data-homelink="1">Copy home link</button><div id="homeLinkOut" style="margin-top:8px"></div></div>`;
+  return `<div style="margin-top:12px;padding-top:8px;border-top:2px solid var(--line,#c9d3da)"><p style="margin:0 0 4px">${acqLevel(st) === "lo" ? `<span class="chip r"><b>Booster session (extra practice)</b></span>` : `<b>Booster session</b>`}</p><p class="status" style="margin:0 0 6px">The same activity the family gets: 3 known words, then 2 words still being learned, with a sticker at the end. It opens in a new tab. Nothing is saved back to Word Trail.</p><button class="btn go" type="button" data-boost="1">Start booster</button> <button class="btn" type="button" data-homelink="1">Copy home link</button><div id="homeLinkOut" style="margin-top:8px"></div></div>`;
 }
 function renderScafWarm(st) {
   const el = $("scafWarm"); el.hidden = !st.scaffold; if (!st.scaffold) return;

@@ -226,7 +226,7 @@ textarea{width:100%;min-height:110px}
 .w .st{font-weight:400;margin-left:3px;font-size:.75rem}
 .hint{text-align:center;color:var(--soft);font-size:.95rem;margin:0 0 12px}
 #whyBar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:45;background:#fff;border:3px solid var(--line,#c9d3da);border-radius:16px;box-shadow:0 6px 20px rgba(20,30,50,.3);padding:10px 12px;max-width:min(96vw,640px);text-align:center}
-#whyBar .why{margin:0 0 6px;font-size:.98rem}#whyBar .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#whyBar button{font:inherit;font-size:.95rem;padding:8px 12px;border-radius:12px;border:2px solid var(--line,#c9d3da);background:#f4f7f9;cursor:pointer}
+#whyBar .why{margin:0 0 6px;font-size:.98rem}#whyBar .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#whyBar .snd2{font-size:1.5rem;padding:8px 16px;font-weight:700}#whyBar button{font:inherit;font-size:.95rem;padding:8px 12px;border-radius:12px;border:2px solid var(--line,#c9d3da);background:#f4f7f9;cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(20,30,50,.6);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
 .mbox{background:#fff;border:4px solid var(--ink);border-radius:24px;padding:24px;max-width:680px;max-height:96vh;overflow:auto;width:100%;text-align:center;box-shadow:0 8px 0 var(--ink)}
 .mbox .word{font-size:clamp(5rem,24vw,11rem);margin:8px 0 18px}
@@ -413,6 +413,7 @@ body.printing-cert #cert{display:flex!important}
     <div class="trailmap"><svg id="trailSvg" viewBox="0 0 800 540" role="img" aria-label="Winding trail with a landmark every 25 words"></svg></div>
     <div class="trailcap" id="trailCap"></div>
     <div id="nextInfo" style="margin:12px 0"></div>
+    <div id="scafWarm" class="panel" hidden style="margin:0 0 12px;background:#f4f8fb"></div>
     <div class="row">
       <button class="btn go big" id="startBtn">Start</button>
       <span style="flex-basis:100%;height:0" aria-hidden="true"></span>   <!-- second line: reports and the practice game -->
@@ -715,7 +716,7 @@ body.printing-cert #cert{display:flex!important}
     <button class="btn small" id="lenCancel">Cancel</button>
   </div>
 </div>
-<div id="whyBar" hidden><p class="why" id="whyQ"></p><div class="row"><button type="button" data-why="slow">Sounded out, slow but accurate</button><button type="button" data-why="wrong">Sounded out, incorrectly</button><button type="button" data-why="guess">Guessed / impulsive</button><button type="button" data-why="selfc">Misread first, then self-corrected</button></div></div>
+<div id="whyBar" hidden><p class="why" id="whyQ"></p><div class="row" id="whyMain"><button type="button" data-why="sounds">Inaccurate sounds</button><button type="button" data-why="word">Inaccurate word</button><button type="button" data-why="slow">Slow</button><button type="button" data-why="guided">Needed sound guidance</button></div><div class="row" id="whySnd" hidden></div></div>
 <div class="modal" id="pauseOv" hidden>
   <div class="mbox">
     <div style="font-size:3rem;line-height:1">⏸</div>
@@ -734,6 +735,20 @@ body.printing-cert #cert{display:flex!important}
     <p id="modalText"></p>
     <div class="row" style="justify-content:center">
       <button class="btn go" id="modalBtn">Continue</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="wuOv" hidden style="z-index:42">
+  <div class="mbox">
+    <div id="wuStep" style="font-weight:700;color:var(--soft)"></div>
+    <div id="wuTitle" style="font-weight:700;margin:4px 0"></div>
+    <div class="word" id="wuBig"></div>
+    <p id="wuSay"></p>
+    <div id="wuExtra"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn small" id="wuBack">Back</button>
+      <button class="btn go" id="wuNext">Next</button>
+      <button class="btn small warn" id="wuClose">Close</button>
     </div>
   </div>
 </div>
@@ -766,7 +781,9 @@ const WORDS = "the to and of a in is I you it for that on was said with are this
 
 // Sound lines: letters grouped by sound. Words not listed get one line per letter.
 const SOUNDS = {"the":"th|e","said":"s|ai|d","you":"y|ou","for":"f|o|r","that":"th|a|t","with":"w|i|th","are":"are","this":"th|i|s","have":"h|a|ve","or":"o|r","they":"th|ey","all":"a|ll","your":"y|ou|r","one":"o|ne","will":"w|i|ll","what":"wh|a|t","about":"a|b|ou|t","there":"th|ere","out":"ou|t","when":"wh|e|n","would":"w|oul|d","more":"m|o|re","she":"sh|e","were":"w|ere","her":"h|er","like":"l|i|ke","some":"s|o|me","their":"th|eir","other":"o|th|er","time":"t|i|me","them":"th|e|m","then":"th|e|n","people":"p|eo|p|le","how":"h|ow","see":"s|ee","who":"wh|o","new":"n|ew","now":"n|ow","been":"b|ee|n","which":"wh|i|ch","could":"c|oul|d","know":"kn|ow","these":"th|e|se","over":"o|v|er","than":"th|a|n","back":"b|a|ck","first":"f|ir|s|t","our":"ou|r","good":"g|oo|d","may":"m|ay","make":"m|a|ke","here":"h|ere","two":"t|wo","way":"w|ay","where":"wh|ere","use":"u|se","down":"d|ow|n","home":"h|o|me","well":"w|e|ll","after":"a|f|t|er","day":"d|ay","think":"th|i|n|k","work":"w|or|k","made":"m|a|de","too":"t|oo","little":"l|i|tt|le","right":"r|igh|t","because":"b|e|c|au|se","much":"m|u|ch","each":"ea|ch","should":"sh|oul|d","through":"th|r|ough","before":"b|e|f|o|re","long":"l|o|ng","take":"t|a|ke","look":"l|oo|k","off":"o|ff","around":"a|r|ou|n|d","why":"wh|y","come":"c|o|me","still":"s|t|i|ll","need":"n|ee|d","same":"s|a|me","such":"s|u|ch","something":"s|o|me|th|i|ng","another":"a|n|o|th|er","name":"n|a|me","water":"w|a|t|er","say":"s|ay","world":"w|or|l|d","never":"n|e|v|er","great":"g|r|ea|t","again":"a|g|ai|n","those":"th|o|se","place":"p|l|a|ce","read":"r|ea|d","school":"s|ch|oo|l","house":"h|ou|se","part":"p|ar|t","under":"u|n|d|er","while":"wh|i|le","found":"f|ou|n|d","own":"ow|n","every":"e|v|er|y","away":"a|w|ay","small":"s|m|a|ll","year":"y|ear","tell":"t|e|ll","life":"l|i|fe","three":"th|r|ee","really":"r|ea|ll|y","high":"h|igh","might":"m|igh|t","both":"b|o|th","thought":"th|ough|t","came":"c|a|me","without":"w|i|th|ou|t","few":"f|ew","better":"b|e|tt|er","always":"a|l|w|ay|s","book":"b|oo|k","give":"g|i|ve","between":"b|e|t|w|ee|n","show":"sh|ow","thing":"th|i|ng","sure":"s|ure","hard":"h|ar|d","keep":"k|ee|p","money":"m|o|n|ey","free":"f|r|ee","once":"o|n|ce","white":"wh|i|te","live":"l|i|ve","room":"r|oo|m","information":"i|n|f|o|r|m|a|ti|o|n","page":"p|a|ge","since":"s|i|n|ce","group":"g|r|ou|p","please":"p|l|ea|se","number":"n|u|m|b|er","children":"ch|i|l|d|r|e|n","head":"h|ea|d","black":"b|l|a|ck","night":"n|igh|t","large":"l|ar|ge","call":"c|a|ll","play":"p|l|ay","enough":"e|n|ou|gh","today":"t|o|d|ay","ever":"e|v|er","line":"l|i|ne","food":"f|oo|d","air":"air","car":"c|ar","real":"r|ea|l","side":"s|i|de","far":"f|ar","against":"a|g|ai|n|s|t","course":"c|ou|r|se","person":"p|er|s|o|n","took":"t|oo|k","change":"ch|a|n|ge","anything":"a|n|y|th|i|ng","light":"l|igh|t","state":"s|t|a|te","saw":"s|aw","feel":"f|ee|l","however":"h|ow|e|v|er","important":"i|m|p|o|r|t|a|n|t","someone":"s|o|me|o|ne","mother":"m|o|th|er","during":"d|ur|i|ng","full":"f|u|ll","along":"a|l|o|ng","game":"g|a|me","together":"t|o|g|e|th|er","nothing":"n|o|th|i|ng","seen":"s|ee|n","care":"c|are","though":"th|ough","special":"s|p|e|ci|a|l","order":"o|r|d|er","soon":"s|oo|n","word":"w|or|d","buy":"b|uy","done":"d|o|ne","country":"c|ou|n|t|r|y","start":"s|t|ar|t","young":"y|ou|ng","story":"s|t|o|r|y","oh":"oh","business":"b|u|si|n|e|ss","above":"a|b|o|ve","heard":"h|ear|d","able":"a|b|le","sound":"s|ou|n|d","face":"f|a|ce","four":"f|ou|r","point":"p|oi|n|t","mean":"m|ea|n","else":"e|l|se","learn":"l|ear|n","street":"s|t|r|ee|t","write":"wr|i|te","everything":"e|v|er|y|th|i|ng","maybe":"m|ay|b|e"};
-const sounds = w => (SOUNDS[w] || [...w].join("|")).split("|");
+// Sounds for a word. Words in the table use it. Any other word is split by letter, except common digraphs kept together as one sound.
+const DIGRAPH_RE = /tch|dge|igh|sh|ch|th|wh|ck|ng|qu|ee|ea|oa|ai|ay|oo|ou|ow|oi|oy|aw|ll|ss|ff|zz|kn|wr|[\s\S]/gi;
+const sounds = w => (SOUNDS[w] || (w.match(DIGRAPH_RE) || [w]).join("|")).split("|");
 
 // ====================================================================
 // Storage (browser only, one device). Falls back to memory if blocked.
@@ -1037,12 +1054,119 @@ function renderTrail(st) {
 }
 $("walkBtn").onclick = playWalk;
 $("fairyOpt").onchange = () => { const st = cur(); if (!st) return; st.fairy = $("fairyOpt").checked; save(); };
-$("scafOpt").onchange = () => { const st = cur(); if (!st) return; st.scaffold = $("scafOpt").checked; save(); };
+$("scafOpt").onchange = () => { const st = cur(); if (!st) return; st.scaffold = $("scafOpt").checked; save(); renderScafWarm(st); };
 $("nameEdit").onclick = () => { const st = cur(); if (!st) return; $("nameInput").value = st.name; $("nameForm").hidden = false; $("nameInput").focus(); $("nameInput").select(); };
 function saveName() { const v = $("nameInput").value.trim(), st = cur(); if (!v || !st) { $("nameInput").focus(); return; } st.name = v; save(); renderStudent(); }
 $("nameSave").onclick = saveName;
 $("nameCancel").onclick = () => { $("nameForm").hidden = true; };
 $("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") $("nameForm").hidden = true; });
+// Warm-up for students with extra scaffolding. Chosen from their most common reason in the last SCAF_RECENT answered misses.
+const SCAF_RECENT = 20, SCAF_MIN = 10;
+let SCAF_DATA = {}, WU = null;
+const WARM = {
+  sounds: ["Inaccurate sounds", ["Quick flashcard drill on the missed sounds below: see it, say it, key word.", "Read 4 or 5 words that contain that sound.", "If two sounds get mixed up (such as short i and short e), drill the pair side by side."]],
+  word: ["Inaccurate word", ["Tap and blend: touch each sound, say it, then blend the whole word.", "Before answering, check: does the word match every sound?", "For look-alike words (was/saw, the/then), contrast the pair directly."]],
+  slow: ["Slow", ["One-minute timed read of words the student already knows. Chart the count and aim for a small gain.", "Reread short phrases that use the slow words.", "Speed drill with sound cards."]],
+  guided: ["Needed sound guidance", ["On the sounds below: \"I say it, we say it, you say it,\" then the word.", "Have the student write the sound after saying it.", "Fade the help over sessions: the sound, then a gesture, then nothing."]]
+};
+// Home booster: a link to booster.html (same repo, no student data or name in it) carrying tonight's 3 known and 2 unknown words.
+const HOME_BASE = "https://heathmck-a11y.github.io/wordtrail/booster.html";
+// School booster: the SAME page as the home link, so the activity is identical. "w" is only the internal student id, used to keep each child's story and stickers apart on a shared computer.
+function schoolBooster(st) {
+  const bw = boosterWords(st), msg = $("stuMsg");
+  if (!bw.unk.length || !bw.known.length) { msg.textContent = "No booster yet. It needs at least 1 known word and 1 missed or newly learned word."; return; }
+  const past = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "known" && !bw.known.includes(k) && !bw.unk.includes(k))).slice(0, 12);
+  const q = `?k=${bw.known.map(encodeURIComponent).join(",")}&u=${bw.unk.map(encodeURIComponent).join(",")}${past.length ? `&p=${past.map(encodeURIComponent).join(",")}` : ""}&d=${today()}&w=${encodeURIComponent(st.id)}`;
+  const local = /^https?:/.test(location.protocol) && /github\.io$/.test(location.hostname);
+  window.open((local ? "booster.html" : HOME_BASE) + q, "_blank");
+}
+function homeLink(st) {
+  const out = $("homeLinkOut"), bw = boosterWords(st);
+  if (!bw.unk.length || !bw.known.length) { out.innerHTML = `<span class="status">No link yet. It needs at least 1 known word and 1 missed or newly learned word.</span>`; return; }
+  const past = shuffle(Object.keys(st.words).filter(k => st.words[k].s === "known" && !bw.known.includes(k) && !bw.unk.includes(k))).slice(0, 12);   // words they already know, for the silly sentence
+  const d = today(), url = `${HOME_BASE}?k=${bw.known.map(encodeURIComponent).join(",")}&u=${bw.unk.map(encodeURIComponent).join(",")}${past.length ? `&p=${past.map(encodeURIComponent).join(",")}` : ""}&d=${d}`;
+  out.innerHTML = `<input type="text" readonly id="homeLinkIn" style="width:100%;font:inherit;padding:6px 8px;border:3px solid var(--line);border-radius:10px"><p style="margin:6px 0 0"><b id="homeLinkMsg"></b> Known: ${bw.known.map(esc).join(", ")}. New: ${bw.unk.map(esc).join(", ")}.${past.length ? ` Also available for the silly sentence: ${past.length} more word${past.length === 1 ? "" : "s"} they know.` : ""}</p>`;
+  const inp = $("homeLinkIn"); inp.value = url; inp.select();
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false))
+    .then(ok => { $("homeLinkMsg").textContent = ok ? "Link copied." : "Copy the link above."; });
+}
+function boosterHtml(st) {
+  return `<div style="margin-top:12px;padding-top:8px;border-top:2px solid var(--line,#c9d3da)"><p style="margin:0 0 4px"><b>Booster session</b>${acqLevel(st) === "lo" ? ` <span class="chip r">Suggested: below the group average</span>` : ""}</p><p class="status" style="margin:0 0 6px">The same activity the family gets: 3 known words, then 2 words still being learned, with the sticker and story at the end. It opens in a new tab. Nothing is saved back to Word Trail.</p><button class="btn go" type="button" data-boost="1">Start booster</button> <button class="btn" type="button" data-homelink="1">Copy home link</button><div id="homeLinkOut" style="margin-top:8px"></div></div>`;
+}
+function renderScafWarm(st) {
+  const el = $("scafWarm"); el.hidden = !st.scaffold; if (!st.scaffold) return;
+  const got = (st.errlog || []).filter(x => WARM[x.t]), recent = got.slice(-SCAF_RECENT);
+  if (got.length < SCAF_MIN) { el.innerHTML = `<h3 style="margin:0 0 4px">Warm-up for extra scaffolding</h3><p style="margin:0"><b>Collecting data.</b> ${got.length} of ${SCAF_MIN} answered misses logged so far.</p>` + boosterHtml(st); return; }
+  const cnt = t => recent.filter(x => x.t === t).length, top = Math.max(...Object.keys(WARM).map(cnt)), types = Object.keys(WARM).filter(t => cnt(t) === top);
+  const tally = (arr, key) => { const m = {}; arr.forEach(x => { if (x[key]) m[x[key]] = (m[x[key]] || 0) + 1; }); return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 5); };
+  SCAF_DATA = {};
+  el.innerHTML = `<h3 style="margin:0 0 4px">Warm-up for extra scaffolding</h3><p style="margin:0 0 6px;font-size:.92rem;color:var(--soft,#5d6a74)">Most common reason in the last ${recent.length} answered misses: ${types.map(t => `<b>${WARM[t][0]}</b> (${top})`).join(" and ")}. About 2 to 3 minutes, before the new words.</p>` + types.map(t => {
+    const rows = recent.filter(x => x.t === t), sn = tally(rows, "snd"), wd = tally(rows, "w");
+    SCAF_DATA[t] = { sn, wd };
+    return `<p style="margin:8px 0 2px"><b>${WARM[t][0]}</b> <button class="btn small go" data-wu="${t}" type="button">Start warm-up</button></p><ol style="margin:0 0 4px 20px;padding:0">${WARM[t][1].map(x => `<li>${esc(x)}</li>`).join("")}</ol>` + (sn.length && t !== "slow" ? `<p style="margin:2px 0">Sounds to use: ${sn.map(x => `<span class="chip r">${esc(x)}</span>`).join(" ")}</p>` : "") + (wd.length ? `<p style="margin:2px 0">Words to use: ${wd.map(x => `<span class="chip a">${esc(x)}</span>`).join(" ")}</p>` : "");
+  }).join("") + boosterHtml(st);
+}
+// On-screen walkthrough of the warm-up. Steps are built from the student's own missed sounds and words.
+function wuSteps(st, t, sn, wd) {
+  const S = [], say = {
+    snd: "Show the card. The student says the sound, then a word that has it. If it is wrong: \"This sound is __. Say it with me.\" Then the student says it again.",
+    rd: "The student reads the word. If stuck, tap each sound together, then blend.",
+    blend: "Touch each sound and say it. Then blend the whole word. Ask: does the word match every sound?",
+    guide: "I say it. We say it. You say it. Then the student writes the sound, says it, and reads a word that has it.",
+    fade: "The student reads the word. Give help only as needed: first the sound, then a gesture, then nothing."
+  };
+  if (t === "sounds") { sn.forEach(x => S.push({ title: "Sound card", big: x, say: say.snd })); wd.forEach(w => S.push({ title: "Read the word", word: w, say: say.rd })); }
+  else if (t === "word") { wd.forEach(w => S.push({ title: "Tap and blend", word: w, say: say.blend })); }
+  else if (t === "guided") { sn.forEach(x => S.push({ title: "Sound with help", big: x, say: say.guide })); wd.forEach(w => S.push({ title: "Read the word", word: w, say: say.fade })); }
+  else if (t === "slow") {
+    const known = Object.keys(st.words || {}).filter(w => st.words[w].s === "known").sort((a, b) => (st.words[b].slowNow ? 1 : 0) - (st.words[a].slowNow ? 1 : 0) || Math.random() - .5).slice(0, 24);
+    if (known.length >= 8) S.push({ title: "One-minute read", timed: known.sort(() => Math.random() - .5), say: "The student reads across the list for one minute. Count the words read correctly, then enter the number. Aim for a small gain over last time." });
+    else S.push({ title: "One-minute read", big: "", say: "Not enough known words yet for a timed list (needs 8). Skip this step." });
+    const sl = wd.length ? wd : Object.keys(st.words || {}).filter(w => st.words[w].slowNow).slice(0, 5);
+    if (sl.length) S.push({ title: "Reread in phrases", list: sl, say: "The student reads each word, then reads a short phrase you say or write that uses it. Reread until it comes quickly." });
+  }
+  if (!S.length) S.push({ title: "Nothing logged yet", big: "", say: "No sounds or words are logged for this type yet." });
+  return S;
+}
+function wuStop() { if (WU && WU.tick) { clearInterval(WU.tick); WU.tick = null; } }
+function wuRender() {
+  const st = cur(), s = WU.steps[WU.i], last = WU.i === WU.steps.length - 1;
+  wuStop();
+  $("wuStep").textContent = `${WARM[WU.t][0]} warm-up, step ${WU.i + 1} of ${WU.steps.length}`;
+  $("wuTitle").textContent = s.title; $("wuSay").textContent = s.say || ""; $("wuExtra").innerHTML = "";
+  const big = $("wuBig"); big.style.fontSize = ""; big.style.lineHeight = "";
+  if (s.word) { big.innerHTML = sounds(s.word).map(p => `<span class="snd">${esc(p)}</span>`).join(""); const n = s.word.length; big.style.fontSize = `min(${n <= 3 ? 11 : n <= 5 ? 9 : n <= 7 ? 7 : 5.5}rem, ${Math.max(6, Math.floor(66 / (n * 0.68)))}vw)`; }
+  else if (s.timed || s.list) { const ws = s.timed || s.list; big.innerHTML = ws.map(w => `<span style="display:inline-block;margin:4px 12px">${esc(w)}</span>`).join(""); big.style.fontSize = s.timed ? "2rem" : "3rem"; big.style.lineHeight = "1.5"; }
+  else big.textContent = s.big || "";
+  if (s.timed) {
+    const prev = (st.wuLog || []).filter(x => x.t === "slow" && x.n != null).slice(-3).map(x => x.n);
+    $("wuExtra").innerHTML = `<div id="wuClock" style="font-size:2rem;font-weight:700;margin:6px">1:00</div><div class="row" style="justify-content:center"><button class="btn go" id="wuGo" type="button">Start 1 minute</button></div><p style="margin:10px 0 2px">Words read correctly: <input type="number" id="wuCount" min="0" style="width:5em;font:inherit;padding:4px 8px;border:3px solid var(--line);border-radius:10px"></p>${prev.length ? `<p class="status" style="margin:0">Last times: ${prev.join(", ")}</p>` : ""}`;
+    $("wuCount").value = s.count == null ? "" : s.count;
+    $("wuGo").onclick = () => {
+      wuStop(); let left = 60; $("wuClock").textContent = "1:00"; $("wuGo").textContent = "Restart";
+      WU.tick = setInterval(() => { left--; $("wuClock").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; if (left <= 0) { wuStop(); $("wuClock").textContent = "Time!"; } }, 1000);
+    };
+  }
+  $("wuBack").disabled = WU.i === 0; $("wuNext").textContent = last ? "Finish" : "Next";
+}
+function wuSaveCount() { const s = WU.steps[WU.i]; if (s.timed) { const v = $("wuCount") && $("wuCount").value; s.count = v === "" || v == null ? null : +v; } }
+function wuClose() { wuStop(); WU = null; $("wuOv").hidden = true; }
+$("wuBack").onclick = () => { wuSaveCount(); if (WU.i > 0) { WU.i--; wuRender(); } };
+$("wuNext").onclick = () => {
+  wuSaveCount();
+  if (WU.i < WU.steps.length - 1) { WU.i++; return wuRender(); }
+  const st = cur(), c = WU.steps.find(x => x.timed && x.count != null);
+  (st.wuLog = st.wuLog || []).push(Object.assign({ d: today(), t: WU.t }, c ? { n: c.count, secs: 60 } : {})); save(); wuClose();
+};
+$("wuClose").onclick = wuClose;
+$("wuBig").onclick = e => { const p = e.target.closest(".snd"); if (p) p.classList.toggle("lit"); };
+$("scafWarm").onclick = e => {
+  if (e.target.closest("[data-boost]")) { if (cur()) schoolBooster(cur()); return; }
+  if (e.target.closest("[data-homelink]")) { if (cur()) homeLink(cur()); return; }
+  const b = e.target.closest("[data-wu]"), st = cur(); if (!b || !st) return;
+  const t = b.dataset.wu, d = SCAF_DATA[t] || { sn: [], wd: [] };
+  WU = { t, i: 0, steps: wuSteps(st, t, d.sn, d.wd), tick: null }; $("wuOv").hidden = false; wuRender();
+};
 function renderStudent() {
   const st = cur(); if (!st) return;
   const c = counts(st);
@@ -1050,7 +1174,7 @@ function renderStudent() {
   $("stuChips").innerHTML = `<span class="chip g">${c.known} known</span><span class="chip a">${c.learning} practicing</span><span class="chip r">${c.pending} missed</span><span class="chip a">${pointsOf(st)} of ${totalPts(st)} points</span><span class="chip n">${(st.pdates || []).length} ${(st.pdates || []).length === 1 ? "session" : "sessions"}</span>`;
   $("lmBtn").hidden = !landmarksReached(st);
   $("fairyOpt").checked = !!st.fairy;
-  $("scafOpt").checked = !!st.scaffold;
+  $("scafOpt").checked = !!st.scaffold; renderScafWarm(st);
   const next = st.nextIdx < goalOf(st) ? `Next word to check: <b>#${st.nextIdx + 1}</b>` : "Every word has been checked.";
   const due = Object.keys(st.words).filter(k => st.words[k].s === "learning" && st.words[k].last !== today()).length;
   $("nextInfo").innerHTML = next + (due ? ` · ${due} practicing word${due === 1 ? "" : "s"} to review today` : "") + (c.pending ? ` · ${c.pending} missed word${c.pending === 1 ? "" : "s"} to learn` : "");
@@ -1227,13 +1351,26 @@ $("pgAgain").onclick = pgStart;
 
 // Total times a student has used the app. Students from before this count existed start at their number of practice days.
 const timesUsed = st => Math.max(st.sessions || 0, (st.pdates || []).length);
-function startSession() {
+// Booster session (extra scaffolding only): 3 known words, then 2 words still being learned. No warm-up review, no new words.
+// The 2 words: missed words not learned yet first, then words learned earlier today.
+function boosterWords(st) {
+  const w = st.words, pend = Object.keys(w).filter(k => w[k].s === "pending"), today1 = Object.keys(w).filter(k => w[k].s === "learning" && w[k].days === 0 && w[k].last === today());
+  const unk = shuffle([...pend]).concat(shuffle(today1)).slice(0, 2);
+  const known = shuffle(Object.keys(w).filter(k => w[k].s === "known" && !unk.includes(k))).slice(0, 3);
+  return { unk, known };
+}
+function startSession(booster) {
   const st = cur(); if (!st) return;
-  st.sessions = timesUsed(st) + 1;   // every time the student hits the trail, for the report
+  let bw = null;
+  if (booster) {
+    bw = boosterWords(st);
+    if (!bw.unk.length) { $("stuMsg").textContent = "No missed or newly learned words to practice right now, so no booster."; return; }
+    if (fillerPool(bw.unk).length < MIN_ANCHORS) { $("stuMsg").textContent = `A booster needs at least ${MIN_ANCHORS} known or practicing words besides the ones being learned.`; return; }
+  } else st.sessions = timesUsed(st) + 1;   // every time the student hits the trail, for the report
   st.pdates = st.pdates || []; if (!st.pdates.includes(today())) st.pdates.push(today());
   st.ptimes = st.ptimes || {}; st.ptimes[today()] = Date.now();
   st.lastAt = Date.now();   // moves the student to the bottom of the home list
-  session = { queue: [], run: null, cur: null, modal: null, warmDone: false, pendingRuns: 0, skip: [],
+  session = { queue: bw ? bw.known.map(word => ({ word, role: "anchor" })) : [], booster: !!bw, boosterWords: bw ? bw.unk : [], boosterRan: false, run: null, cur: null, modal: null, warmDone: !!bw, pendingRuns: 0, skip: [],
     endAt: Date.now() + (state.minutes || DEFAULT_MINUTES) * 60000, timeUp: false, paused: false, pausedAt: 0, startIdx: st.nextIdx, startPts: pointsOf(st), startBoot: bootAt(st),
     stars: 0, checked: 0, checkedYes: 0, checkedNo: 0, group: [], relearn: {}, rechecked: [], recheckMissed: [], teachQ: [], learned: [], mastered: [], reviewed: 0, reviewMissed: [], anchorMissed: [], aborted: [], slow: [], checkedSlow: 0, shownAt: 0, undo: [] };
   $("pauseOv").hidden = true; show("session"); startTimer(); nextCard();
@@ -1265,7 +1402,7 @@ function startRun(words) {
   words.forEach(w => { S.run.words[w] = { ok: 0, misses: 0, done: false }; });
   S.queue = [];
   S.queue = buildRound();
-  { const a = cur().acq = cur().acq || {}; a[today()] = a[today()] || {}; }   // a teaching day, even if no word gets finished
+  if (!S.booster) { const a = cur().acq = cur().acq || {}; a[today()] = a[today()] || {}; }   // a teaching day, even if no word gets finished. A booster never starts one.
   return true;
 }
 // Puts a card back after `gap` cards, adding known-word cards if the queue is too short.
@@ -1282,7 +1419,7 @@ function insertCard(card, gap) {
 function finishWord(w) {
   const S = session, e = cur().words[w];
   e.s = "learning"; e.days = 0; e.last = today(); S.learned.push(w); S.run.words[w].done = true;
-  { const a = cur().acq = cur().acq || {}; (a[today()] = a[today()] || {})[w] = null; }   // for the acquisition rate
+  { const a = cur().acq = cur().acq || {}; if (!S.booster || (a[today()] && w in a[today()])) (a[today()] = a[today()] || {})[w] = null; }   // for the acquisition rate. A booster adds no new words to it.
   S.queue = S.queue.filter(c => !(c.role === "target" && c.word === w)); giveWordPts(e, 1); save();
 }
 function dropWord(w) {
@@ -1317,11 +1454,22 @@ function nextCard() {
   S.modal = null;
   if (!S.timeUp && !S.paused && Date.now() >= S.endAt) S.timeUp = true;
   // Time is up: stop after the card the student just had. A word still being practiced stays red and comes back next session.
-  if (S.timeUp) { if (S.run) abortRun(); return endSession(); }
+  if (S.timeUp) { if (S.run && !S.booster) abortRun(); return endSession(); }
   if (S.queue.length) { S.cur = S.queue.shift(); return renderSession(); }
   if (S.run) {
     if (liveWords().length) { S.queue = buildRound(); S.cur = S.queue.shift(); return renderSession(); }
     S.run = null;
+  }
+  if (S.booster) {   // known words are done: practice the 2 words, then stop
+    if (!S.boosterRan) {
+      S.boosterRan = true; const g = S.boosterWords;
+      if (g.length && startRun(g)) {
+        S.teachQ = g.slice(1);
+        S.modal = { type: "teach", word: g[0], run: !S.teachQ.length, title: "Booster word" };
+        S.cur = S.queue[0]; return renderSession();
+      }
+    }
+    return endSession();
   }
   if (!S.warmDone) {
     S.warmDone = true;
@@ -1383,17 +1531,28 @@ function creditDay(w) {
   }
 }
 // Extra scaffolding data collection. With the box checked, a missed or slow word on a first read (not the drill right after teaching) gets a one-tap note: what happened.
-// st.errlog = [{ d: date, w: word, role, slow: timer said slow, t: "slow" | "wrong" | "guess" | "selfc" | null (not answered) }]
-const WHY_LABEL = { slow: "Sounded out, slow but accurate", wrong: "Sounded out, incorrectly", guess: "Guessed / impulsive", selfc: "Misread first, then self-corrected" };
-function hideWhy() { $("whyBar").hidden = true; }
+// st.errlog = [{ d: date, w: word, role, slow: timer said slow, snd: missed sound tapped (sounds/word only), si: its position, t: "sounds" | "word" | "slow" | "guided" | null (earlier labels: wrong, guess, selfc) (not answered) }]
+const WHY_LABEL = { sounds: "Inaccurate sounds", word: "Inaccurate word", slow: "Slow", guided: "Needed sound guidance", wrong: "Sounded out, incorrectly (earlier label)", guess: "Guessed / impulsive (earlier label)", selfc: "Misread first, then self-corrected (earlier label)" };
+function hideWhy() { $("whyBar").hidden = true; $("whyMain").hidden = false; $("whySnd").hidden = true; }
 function logWhy(st, word, role, slow) {
   if (!st.scaffold || !["check", "review", "recheck", "anchor"].includes(role)) return hideWhy();
   (st.errlog = st.errlog || []).push({ d: today(), w: word, role, slow: !!slow, t: null });
-  $("whyQ").innerHTML = `What happened with <b>${esc(word)}</b>?`; $("whyBar").hidden = false;
+  $("whyMain").hidden = false; $("whySnd").hidden = true;
+  $("whyQ").innerHTML = `What happened with <b>${esc(word)}</b>? <span style="color:var(--soft,#5d6a74);font-size:.88rem">Tap the first thing that went wrong.</span>`; $("whyBar").hidden = false;
 }
 $("whyBar").onclick = e => {
-  const b = e.target.closest("[data-why]"), st = cur(); if (!b || !st || !st.errlog || !st.errlog.length) return;
-  st.errlog[st.errlog.length - 1].t = b.dataset.why; save(); hideWhy();
+  const st = cur(); if (!st || !st.errlog || !st.errlog.length) return;
+  const ent = st.errlog[st.errlog.length - 1];
+  const sb = e.target.closest("[data-snd]");
+  if (sb) { ent.snd = sb.dataset.snd; ent.si = +sb.dataset.i; save(); return hideWhy(); }   // the sound the teacher tapped
+  if (e.target.closest("[data-skip]")) return hideWhy();
+  const b = e.target.closest("[data-why]"); if (!b) return;
+  ent.t = b.dataset.why; save();
+  if (ent.t === "sounds" || ent.t === "word" || ent.t === "guided") {   // which sound was missed, or needed help?
+    $("whyQ").innerHTML = ent.t === "guided" ? `Tap the sound that needed help in <b>${esc(ent.w)}</b>.` : `Tap the sound that was missed in <b>${esc(ent.w)}</b>.`;
+    $("whyMain").hidden = true; $("whySnd").hidden = false;
+    $("whySnd").innerHTML = sounds(ent.w).map((x, i) => `<button type="button" class="snd2" data-snd="${esc(x)}" data-i="${i}">${esc(x)}</button>`).join("") + `<button type="button" data-skip="1">Skip</button>`;
+  } else hideWhy();
 };
 function answer(yes) {
   const S = session, st = cur(), c = S.cur;
@@ -1536,7 +1695,7 @@ function endSession(early) {
     e.t = Date.now(); e.pts += add; (S.mastered || []).forEach(w => { if (!e.mastered.includes(w)) e.mastered.push(w); }); (S.learned || []).forEach(w => { if (!e.learned.includes(w)) e.learned.push(w); });
     st.log = st.log.slice(-60); }
   save();
-  $("sumWho").textContent = `${st.name}, ${today()}. Nice hiking!`;
+  $("sumWho").textContent = `${st.name}, ${today()}. ${S.booster ? "Booster done!" : "Nice hiking!"}`;
   const li = (label, arr) => arr.length ? `<li><b>${label}</b> ${arr.map(esc).join(", ")}</li>` : "";
   $("sumList").innerHTML =
     `<li><b>Points earned today:</b> ${pointsOf(st) - (S.startPts || 0)} (${pointsOf(st)} of ${totalPts(st)} on the trail)</li>` +
@@ -2151,12 +2310,20 @@ function updateGroupBtn() {
   b.disabled = !insGroupWords.length;
   b.textContent = insGroupWords.length ? `Print Game Cards for these ${insGroupWords.length} words` : "Choose a list to print";
 }
+const ACQ_BAND = 0.2;
+// "hi" / "mid" / "lo" against the group average, on the numbers as shown (one decimal). null when there is no rate yet.
+function acqLevel(st) {
+  const rates = state.students.map(x => acqInfo(x).rate).filter(r => r !== null), r = acqInfo(st).rate;
+  if (r === null || !rates.length) return null;
+  const d = Math.round(r * 10) / 10 - Math.round(rates.reduce((a, b) => a + b, 0) / rates.length * 10) / 10;
+  return d > ACQ_BAND + 1e-9 ? "hi" : d < -ACQ_BAND - 1e-9 ? "lo" : "mid";
+}
 function renderAcqPanel() {
   const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(st => ({ st, a: acqInfo(st) }));
   const have = rows.filter(r => r.a.rate !== null), avg = have.length ? have.reduce((n, r) => n + r.a.rate, 0) / have.length : null;
   const f = x => String(Math.round(x * 10) / 10);
   // Color by comparison with the group average, using the numbers as shown (one decimal). Within ACQ_BAND of the average is gray.
-  const ACQ_BAND = 0.2, cls = r => r === null || avg === null ? "" : (d => d > ACQ_BAND + 1e-9 ? " acq hi" : d < -ACQ_BAND - 1e-9 ? " acq lo" : " acq mid")(Math.round(r * 10) / 10 - Math.round(avg * 10) / 10);
+  const cls = r => r === null || avg === null ? "" : (d => d > ACQ_BAND + 1e-9 ? " acq hi" : d < -ACQ_BAND - 1e-9 ? " acq lo" : " acq mid")(Math.round(r * 10) / 10 - Math.round(avg * 10) / 10);
   $("insAcq").innerHTML = rows.length ? `<h2>Acquisition rate (estimate)</h2>
     <p style="margin:0 0 8px">The average number of new words per teaching day that the student still reads right the next time they are tested, on a later day. It uses up to the last ${ACQ_MAX_DAYS} teaching days and needs at least ${ACQ_MIN_DAYS}.</p>
     <p style="margin:0 0 8px"><b>Group average:</b> ${avg === null ? "not enough data yet." : `${f(avg)} words (${have.length} student${have.length === 1 ? "" : "s"})`}</p>
@@ -2172,13 +2339,19 @@ function renderSlowPanel() {
 }
 function renderWhyPanel() {
   const rows = state.students.slice().sort((a, b) => a.name.localeCompare(b.name)).filter(st => st.scaffold || (st.errlog || []).length);
-  const T = ["slow", "wrong", "guess", "selfc"];
-  $("insWhy").innerHTML = `<h2>Why words were missed (extra scaffolding)</h2><p style="margin:0 0 8px">For students with the extra scaffolding box checked. After a miss or slow read on a first read, the grown-up taps what happened. Drill misses right after teaching are not asked about.</p>` + (rows.length ? rows.map(st => {
+  const T = ["sounds", "word", "slow", "guided"].concat(["wrong", "guess", "selfc"].filter(k => state.students.some(x => (x.errlog || []).some(e => e.t === k))));
+  $("insWhy").innerHTML = `<h2>Why words were missed (extra scaffolding)</h2><p style="margin:0 0 8px">For students with the extra scaffolding box checked. After a miss or slow read on a first read, the grown-up taps the first thing that went wrong. Drill misses right after teaching are not asked about.</p>` + (rows.length ? rows.map(st => {
     const log = st.errlog || [], got = log.filter(x => x.t), n = got.length, cnt = t => got.filter(x => x.t === t).length;
     const pct = t => n ? Math.round(cnt(t) / n * 100) : 0;
     const words = t => [...new Set(got.filter(x => x.t === t).map(x => x.w))];
+    // The word timer's own count: every read over 5 seconds, tapped reason or not.
+    const sw = Object.keys(st.words || {}).filter(w => st.words[w].slow), sn = sw.reduce((a, w) => a + st.words[w].slow, 0), both = log.filter(x => x.slow).length;
+    const sm = {}; got.filter(x => x.snd).forEach(x => { sm[x.snd] = sm[x.snd] || { n: 0, w: new Set() }; sm[x.snd].n++; sm[x.snd].w.add(x.w); });
+    const smList = Object.keys(sm).sort((a, b) => sm[b].n - sm[a].n);
+    const sndHtml = smList.length ? `<p style="margin:8px 0 2px"><b>Missed sounds</b> (tapped after Inaccurate sounds, Inaccurate word, or Needed sound guidance)</p><div class="chips">${smList.map(k => `<span class="chip r">${esc(k)} · ${sm[k].n} <span class="mini">(${[...sm[k].w].map(esc).join(", ")})</span></span>`).join("")}</div>` : "";
+    const timer = `<p style="margin:8px 0 2px"><b>Over 5 seconds (word timer)</b>: ${sn} read${sn === 1 ? "" : "s"} on ${sw.length} word${sw.length === 1 ? "" : "s"}${log.length ? `. ${both} of the ${log.length} logged misses were also over 5 seconds` : ""}.</p>${sw.length ? `<div class="chips">${sw.sort((a, b) => st.words[b].slow - st.words[a].slow).map(w => `<span class="chip a">${esc(w)} · ${st.words[w].slow}</span>`).join("")}</div>` : ""}`;
     return `<p style="margin:12px 0 4px"><b>${esc(st.name)}</b>: ${log.length} miss${log.length === 1 ? "" : "es"} logged, ${n} with a reason${log.length - n ? `, ${log.length - n} not answered` : ""}${st.scaffold ? "" : " (box now unchecked)"}</p>`
-      + (n ? `<ul class="sumlist">${T.map(t => `<li><b>${WHY_LABEL[t]}</b>: ${cnt(t)} (${pct(t)}%)${words(t).length ? `<br><span class="mini">${words(t).map(esc).join(", ")}</span>` : ""}</li>`).join("")}</ul>` + (n < 10 ? `<p class="status">Only ${n} answered so far. Too few to call a pattern.</p>` : "") : `<p class="status">No reasons recorded yet.</p>`);
+      + (n ? `<ul class="sumlist">${T.map(t => `<li><b>${WHY_LABEL[t]}</b>: ${cnt(t)} (${pct(t)}%)${words(t).length ? `<br><span class="mini">${words(t).map(esc).join(", ")}</span>` : ""}</li>`).join("")}</ul>` + (n < 10 ? `<p class="status">Only ${n} answered so far. Too few to call a pattern.</p>` : "") + sndHtml : `<p class="status">No reasons recorded yet.</p>`) + timer;
   }).join("") : `<p class="status">No students have the extra scaffolding box checked yet.</p>`);
 }
 function renderInsights() {

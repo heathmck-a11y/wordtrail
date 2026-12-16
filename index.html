@@ -158,8 +158,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 @keyframes bwglow{0%{box-shadow:0 6px 8px rgba(60,40,20,.35)}30%{box-shadow:0 0 28px 10px #ffb830}100%{box-shadow:0 6px 8px rgba(60,40,20,.35)}}
 @keyframes bwspark{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(40deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bwbridge .boot{transition:none}.bwbridge .plank.on{animation:none}.bwlog.bad,.bwlog.good{animation:none}.bwspark{display:none}.bwlog.tofire{animation:none;opacity:0;transition:opacity .8s}}
-.rgrow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px auto;max-width:760px}
-.rgt{font:inherit;font-size:clamp(1.8rem,7vw,3rem);font-weight:700;min-width:108px;padding:16px 12px;border:4px solid #7a4b24;border-radius:16px;background:#fffaf0;color:inherit;cursor:pointer}
+.rgrow{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap;margin:14px auto;padding:8px 8px;max-width:900px;overflow-x:auto}
+.rgt{font:inherit;font-size:clamp(1.05rem,3.6vw,2.6rem);font-weight:700;min-width:0;flex:0 1 auto;padding:14px 8px;border:4px solid #7a4b24;border-radius:16px;background:#fffaf0;color:inherit;cursor:pointer}
 .rgt.cur{box-shadow:0 0 0 5px #ffd23f}.rgt.ok{background:#d6f0dc;border-color:#2f6b3a;color:#1f5a30}.rgt.help{background:#fff0c2;border-color:#b07a00;color:#7a5200;cursor:default}.rgt.retry{border-style:dashed}
 .rgchips{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
 .rgchip{font:inherit;font-size:1.9rem;font-weight:700;min-width:58px;padding:8px 14px;border:3px solid #7a4b24;border-radius:14px;background:#fff;cursor:pointer;color:inherit}.rgchip.on{background:#ffe8a3;border-color:#b07a00}
@@ -5328,9 +5328,13 @@ const RG_ROWS = 4, RG_W = 5;
 let rg = null;
 function rgPickWords(st) {
   const ws = Object.keys(st.words), learn = shuffle(ws.filter(w => st.words[w].s === "learning")), known = shuffle(ws.filter(w => st.words[w].s === "known"));
-  let list = learn.slice(0, RG_ROWS * RG_W);
-  for (const w of known) { if (list.length >= RG_ROWS * RG_W) break; list.push(w); }
-  list = shuffle(list); return list.slice(0, Math.floor(list.length / RG_W) * RG_W);
+  let list = learn.slice(0, RG_W);
+  for (const w of known) { if (list.length >= RG_W) break; list.push(w); }
+  if (list.length < RG_W) return [];
+  // the same 5 words in every row, in a different order each time
+  const rows = []; let prev = null;
+  for (let r = 0; r < RG_ROWS; r++) { let o, tries = 0; do { o = shuffle(list.slice()); tries++; } while (prev && tries < 30 && (o.join() === prev.join() || o[0] === prev[0])); rows.push(o); prev = o; }
+  return [].concat(...rows);
 }
 function rgBest(st) { const l = (st.rowLog || []).map(x => x.n / x.of); return l.length ? Math.max.apply(null, l) : 0; }
 function rgStart() {

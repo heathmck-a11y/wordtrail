@@ -5242,7 +5242,7 @@ function phJarInit() {
 function phStart() {
   const st = cur(); if (!st) return;
   clearInterval(ph && ph.tick);
-  $("phSub").textContent = phBoost ? "The last part of Nightly Boost. Read the phrases out loud. Every word in a phrase you read right adds a piece of trail mix to the jar. Fill the whole jar!" : PH_SUB;
+  $("phSub").textContent = phBoost ? "The last part of Nightly Boost. Read the phrases out loud. Every word in a phrase you read right adds a piece of trail mix to the jar. You have 30 seconds. How full can you get the jar?" : PH_SUB;
   $("phBack").hidden = phBoost && BOOST_HASH !== undefined; $("phAgain").hidden = phBoost;
   const pool = phEligible(st, phBoost), log = phBoost ? [] : phSecsLog(st), last = log.length ? log[log.length - 1].t : null;
   ph = { pool, book: new Set(bookPhrases(st)), used: new Set(), seen: new Set(), n: 0, cur: null, tick: null, running: false, best: phBoost ? 0 : phBest(st), last, start: 0, done: false };
@@ -5250,7 +5250,7 @@ function phStart() {
   phJarInit(); $("phJar").hidden = false; $("phCount").textContent = "";
   const can = pool.length >= PH_MIN;
   $("phReady").hidden = !can;
-  $("phStat").textContent = !can ? `Not enough phrases yet (${pool.length}). This game needs a few more known words.` : (phBoost ? "Let's fill the jar!" : last === null ? "First try. Let's fill the jar!" : `Last time: ${phFmtT(last * 1000)}. Best time: ${phFmtT(ph.best * 1000)}.`);
+  $("phStat").textContent = !can ? `Not enough phrases yet (${pool.length}). This game needs a few more known words.` : (phBoost ? "30 seconds. Let's fill the jar!" : last === null ? "First try. Let's fill the jar!" : `Last time: ${phFmtT(last * 1000)}. Best time: ${phFmtT(ph.best * 1000)}.`);
 }
 // Next phrase: favors phrases with words not shown yet in this game, so every known word gets a turn.
 function phNextPhrase() {
@@ -5287,7 +5287,14 @@ function phUndo() {
   if (!ph || !ph.running || !ph.lastPts) return;
   ph.n -= ph.lastPts; ph.lastPts = 0; $("phUndo").disabled = true; phCountTxt(); phJar();
 }
-function phClockTick() { if (ph && ph.running) $("phClock").textContent = phFmtT(Date.now() - ph.start); }
+const NB_PHRASE_SECS = 30;   // in Nightly Boost the phrase game is a 30 second countdown (it also ends early if the jar fills)
+function phClockTick() {
+  if (!ph || !ph.running) return;
+  if (!phBoost) { $("phClock").textContent = phFmtT(Date.now() - ph.start); return; }
+  const left = NB_PHRASE_SECS * 1000 - (Date.now() - ph.start);
+  if (left <= 0) { ph.running = false; clearInterval(ph.tick); ph.ms = NB_PHRASE_SECS * 1000; ph.timeUp = true; $("phClock").textContent = "0:00"; phFinish(); return; }
+  $("phClock").textContent = phFmtT(Math.ceil(left / 1000) * 1000);
+}
 function phFinish() {
   if (!ph || ph.done) return;
   ph.done = true; ph.running = false; clearInterval(ph.tick);
@@ -5295,6 +5302,7 @@ function phFinish() {
   if (st && !phBoost) { st.phraseLog = st.phraseLog || []; st.phraseLog.push({ d: today(), n: ph.n, t: Math.max(1, secs), j: PH_JAR }); if (st.phraseLog.length > 60) st.phraseLog.shift(); save(); }
   $("phPlay").hidden = true; $("phHint").hidden = true; $("phBox").hidden = true;
   const prior = ph.best, faster = prior && secs < prior;
+  if (phBoost && ph.timeUp) { $("phEndH").textContent = "Time is up!"; $("phEndP").textContent = `You read ${ph.n} word${ph.n === 1 ? "" : "s"} in ${NB_PHRASE_SECS} seconds.`; $("phHist").textContent = ""; $("phEnd").hidden = false; $("phStat").textContent = ""; return; }
   $("phEndH").textContent = faster ? "New best time!" : "The jar is full!";
   $("phEndP").textContent = `You filled the jar in ${phFmtT(ph.ms)}.` + (prior ? (faster ? ` Your best was ${phFmtT(prior * 1000)}.` : secs === prior ? ` That ties your best of ${phFmtT(prior * 1000)}.` : ` Your best is ${phFmtT(prior * 1000)}. Can you beat it?`) : phBoost ? "" : " Next time, try to beat that!");
   const hist = st && !phBoost ? phSecsLog(st).slice(-6).map(x => phFmtT(x.t * 1000)) : [];

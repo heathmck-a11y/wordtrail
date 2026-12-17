@@ -1102,7 +1102,15 @@ function placeBoot(f, hop, tilt, sc) {
   $("hiker").setAttribute("transform", `translate(${q[0].toFixed(1)} ${(q[1] - (hop || 0)).toFixed(1)}) rotate(${(tilt || 0).toFixed(1)}) scale(${sc || 1})`);
   $("walked").setAttribute("d", f > 0 ? "M" + [...pts.slice(0, i + 1), q].map(v => v[0].toFixed(1) + " " + v[1].toFixed(1)).join(" L") : "");
 }
-const bootFrac = (st, v) => Math.max(0, Math.min(1, v / wordPtsMax(st)));
+// Where the boot sits on the trail (0 to 1). Inside each stretch the boot only covers the first part of the way to the next landmark
+// (BOOT_REACH), so it never sits on or next to a landmark until the points have really reached it. It moves onto the landmark when they do.
+const BOOT_REACH = 0.72;
+const bootFrac = (st, v) => {
+  const LP = LANDMARK * WORD_PTS, mx = wordPtsMax(st), cnt = mx / LP, x = Math.max(0, Math.min(mx, v));
+  if (x >= mx) return 1;
+  const seg = Math.floor(x / LP), p = (x - seg * LP) / LP;
+  return (seg + p * BOOT_REACH) / cnt;
+};
 // Where the walk starts: exactly where the boot was before. The boot never moves backwards. A small gain shows as high hops and a wiggle.
 const walkFrom = st => Math.max(0, Math.min(bootFrac(st, st.walk.from), bootFrac(st, bootAt(st))));
 function playWalk() {

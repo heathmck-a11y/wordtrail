@@ -1103,9 +1103,9 @@ function placeBoot(f, hop, tilt, sc) {
   $("hiker").setAttribute("transform", `translate(${q[0].toFixed(1)} ${(q[1] - (hop || 0)).toFixed(1)}) rotate(${(tilt || 0).toFixed(1)}) scale(${sc || 1})`);
   $("walked").setAttribute("d", f > 0 ? "M" + [...pts.slice(0, i + 1), q].map(v => v[0].toFixed(1) + " " + v[1].toFixed(1)).join(" L") : "");
 }
-// Where the boot sits on the trail (0 to 1). Inside each stretch the boot only covers the first part of the way to the next landmark
-// (BOOT_REACH), so it never sits on or next to a landmark until the points have really reached it. It moves onto the landmark when they do.
-const BOOT_REACH = 0.72;
+// Where the boot sits on the trail (0 to 1). BOOT_REACH is how much of each stretch the points cover. At 1 the red dot is exactly where the
+// points are, so 2 points short of a landmark is 2 points short on the map. (It was 0.72 for one day and made the boot crawl near the end.)
+const BOOT_REACH = 1;
 const bootFrac = (st, v) => {
   const LP = LANDMARK * WORD_PTS, mx = wordPtsMax(st), cnt = mx / LP, x = Math.max(0, Math.min(mx, v));
   if (x >= mx) return 1;
@@ -1157,6 +1157,7 @@ function renderTrail(st) {
   g += `<path id="walked" d="" fill="none" stroke="#2f7d4f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
   g += `<g id="prints">${!st.walk && st.lastWalk ? printsFor(st.lastWalk.a, Math.min(st.lastWalk.b, bootFrac(st, bootAt(st)))).map(p => printSvg(p, 19)).join("") : ""}</g>`;
   g += `<g><circle cx="${TRAIL_PTS[0][0]}" cy="${TRAIL_PTS[0][1]}" r="14" fill="#2f7d4f" stroke="#2b2118" stroke-width="3"/><text x="${TRAIL_PTS[0][0]}" y="${TRAIL_PTS[0][1] + 36}" text-anchor="middle" font-size="15" font-weight="800" fill="#2b2118" stroke="#fff" stroke-width="4" paint-order="stroke">Start</text></g>`;
+  g += `<g id="hikerDot"><circle r="7" fill="#e5484d" stroke="#fff" stroke-width="3"/><circle r="7" fill="none" stroke="#2b2118" stroke-width="1.5"/></g>`;   // under the landmark circles, so a landmark stays on top until it is reached
   lms.forEach((lm, i) => {
     const [x, y] = at((i + 1) / cnt), num = (i + 1) * LP, got = n >= (i === cnt - 1 ? goal : num), last = i === cnt - 1, r = last ? 27 : 21;
     g += `<g><text x="${x}" y="${y - r - 8}" text-anchor="middle" font-size="${last ? 40 : 30}" ${got ? "" : 'opacity=".4"'}>${lm[1]}</text>
@@ -1164,7 +1165,6 @@ function renderTrail(st) {
       <text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${last ? 20 : 17}" font-weight="800" fill="#2b2118">${i === cnt - 1 ? goal : num}</text>
       <text x="${x}" y="${y + r + 22}" text-anchor="middle" font-size="15" font-weight="800" fill="${got ? "#2b2118" : "#5d6470"}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(lm[0])}</text></g>`;
   });
-  g += `<g id="hikerDot"><circle r="9" fill="#e5484d" stroke="#fff" stroke-width="4"/><circle r="9" fill="none" stroke="#2b2118" stroke-width="1.5"/></g>`;
   g += `<g id="hiker"><path d="M-7 -17 L7 -17 L0 -10 Z" fill="#2b2118"/><g transform="translate(0 -34)"><circle r="17" fill="#fff" stroke="#2b2118" stroke-width="3.5"/><text y="9" text-anchor="middle" font-size="22">🥾</text></g></g>`;
   $("trailSvg").innerHTML = g;
   walkRun++;   // stops any walk still running
